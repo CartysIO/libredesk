@@ -374,7 +374,7 @@ func (m *Manager) handleLibredesk(ctx context.Context, event wmodels.WebhookEven
 		if uuid == "" {
 			return nil
 		}
-		return m.updateRoot(ctx, uuid)
+		return m.UpdateRoot(ctx, uuid)
 	}
 }
 
@@ -385,11 +385,6 @@ func conversationUUIDFromPayload(data any) string {
 		}
 	}
 	return ""
-}
-
-// UpdateRoot refreshes the thread root for one conversation. A missing thread is left alone.
-func (m *Manager) UpdateRoot(ctx context.Context, conversationUUID string) error {
-	return m.updateRoot(ctx, conversationUUID)
 }
 
 // ensureThread returns the conversation's thread and posts its root when it has none.
@@ -423,8 +418,8 @@ func (m *Manager) ensureThread(ctx context.Context, conv cmodels.Conversation) (
 	return t, fmt.Errorf("slack thread for conversation %d was not saved", conv.ID)
 }
 
-// updateRoot refreshes the thread root after a status, assignee or tag change.
-func (m *Manager) updateRoot(ctx context.Context, conversationUUID string) error {
+// UpdateRoot refreshes the thread root for one conversation. A missing thread is left alone.
+func (m *Manager) UpdateRoot(ctx context.Context, conversationUUID string) error {
 	conv, err := m.convs.GetConversation(0, conversationUUID, "")
 	if err != nil {
 		return err

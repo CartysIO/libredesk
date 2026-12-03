@@ -288,16 +288,23 @@ func TestContactAddress(t *testing.T) {
 	josh := imap.Address{Name: "Josh Rosen", Mailbox: "josh", Host: "xl-rpm.com"}
 	ana := imap.Address{Name: "Ana", Mailbox: "ana", Host: "customer.example"}
 
-	// A customer's email: the sender is the contact.
+	// The author is the From address. A recipient is not created to test the To.
 	require.Equal(t, ana, e.contactAddress(&imap.Envelope{From: []imap.Address{ana}, To: []imap.Address{support}}))
-	// A web form's confirmation sent from the inbox to the customer, inbox in CC: the recipient is the contact.
-	require.Equal(t, josh, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{josh}, Cc: []imap.Address{support}}))
-	// The customer only in CC.
-	require.Equal(t, josh, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{support}, Cc: []imap.Address{josh}}))
-	// A reply sent from the inbox address in an existing thread keeps the sender.
+	require.Equal(t, support, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{josh}, Cc: []imap.Address{support}}))
+	require.Equal(t, support, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{support}, Cc: []imap.Address{josh}}))
 	require.Equal(t, support, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{josh}, InReplyTo: []string{"a@b"}}))
-	// No external recipient: keep the sender.
 	require.Equal(t, support, e.contactAddress(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{support}}))
+}
+
+func TestOutsideRecipient(t *testing.T) {
+	e := &Email{receiveAddresses: map[string]struct{}{"support@example.com": {}}}
+	support := imap.Address{Mailbox: "support", Host: "example.com"}
+	josh := imap.Address{Mailbox: "Josh", Host: "xl-rpm.com"}
+
+	require.Equal(t, "josh@xl-rpm.com", e.outsideRecipient(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{josh}}))
+	require.Equal(t, "", e.outsideRecipient(&imap.Envelope{From: []imap.Address{josh}, To: []imap.Address{support}}))
+	require.Equal(t, "", e.outsideRecipient(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{josh}, InReplyTo: []string{"a@b"}}))
+	require.Equal(t, "", e.outsideRecipient(&imap.Envelope{From: []imap.Address{support}, To: []imap.Address{support}}))
 }
 
 func TestContactNameSkipsOwnedAddress(t *testing.T) {

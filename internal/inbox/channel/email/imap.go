@@ -389,13 +389,22 @@ func (e *Email) processEnvelope(ctx context.Context, client *imapclient.Client, 
 		return nil
 	}
 
-	// Check if any contact with this email is blocked, if so, ignore the message.
-	if blocked, err := e.userStore.IsEmailBlocked(fromAddress); err != nil {
-		e.lo.Error("error checking if email is blocked", "email", fromAddress, "error", err)
-		return fmt.Errorf("checking if email is blocked: %w", err)
-	} else if blocked {
-		e.lo.Info("contact email is blocked dropping incoming email", "email", fromAddress)
-		return nil
+	// Drop the message when the author is blocked. A new thread sent from this inbox
+	// is also dropped when its first outside recipient is blocked. That address is
+	// not stored as the author and no contact is created for it.
+	for _, email := range []string{fromAddress, e.outsideRecipient(env)} {
+		if email == "" {
+			continue
+		}
+		blocked, err := e.userStore.IsEmailBlocked(email)
+		if err != nil {
+			e.lo.Error("error checking if email is blocked", "email", email, "error", err)
+			return fmt.Errorf("checking if email is blocked: %w", err)
+		}
+		if blocked {
+			e.lo.Info("contact email is blocked dropping incoming email", "email", email)
+			return nil
+		}
 	}
 
 	e.lo.Debug("processing new incoming message", "message_id", messageID, "subject", env.Subject, "from", fromAddress, "inbox_id", inboxID)
@@ -619,21 +628,25 @@ func partToAttachment(part *enmime.Part, disposition string) attachment.Attachme
 	}
 }
 
-// contactAddress returns the address of the person an incoming email is about. That is the sender,
-// except for a new thread sent from this inbox's own address (a web form's confirmation copy, for
-// example): there the contact is the first recipient the inbox does not own. Replies in a thread keep
-// the sender, so a reply an agent sent from another tool is not shown as the customer's.
+// contactAddress is the message author: the From address. The conversation contact is chosen
+// later from the stored headers, and only among people who already exist. A recipient is not
+// stored as the author, and is not created just to test the To.
 func (e *Email) contactAddress(env *imap.Envelope) imap.Address {
-	from := env.From[0]
-	if len(env.InReplyTo) > 0 || !e.ReceivesAddress(from.Addr()) {
-		return from
+	return env.From[0]
+}
+
+// outsideRecipient is the first address outside this inbox on a new thread sent from the inbox.
+// It is used only to honor a block. Replies and mail from anyone else have no such recipient.
+func (e *Email) outsideRecipient(env *imap.Envelope) string {
+	if len(env.From) == 0 || len(env.InReplyTo) > 0 || !e.ReceivesAddress(env.From[0].Addr()) {
+		return ""
 	}
 	for _, addr := range append(append([]imap.Address{}, env.To...), env.Cc...) {
 		if addr.Addr() != "" && !e.ReceivesAddress(addr.Addr()) {
-			return addr
+			return strings.ToLower(addr.Addr())
 		}
 	}
-	return from
+	return ""
 }
 
 // contactName is the name an incoming email gives its contact. Mail from an address this inbox owns

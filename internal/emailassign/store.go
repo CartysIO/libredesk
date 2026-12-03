@@ -1,14 +1,19 @@
 package emailassign
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"log"
 
+	"github.com/abhinavxd/libredesk/internal/inbox"
 	"github.com/jmoiron/sqlx"
 )
+
+// metaFlag is the SQL expression for a boolean stored in a jsonb meta column.
+func metaFlag(column, key string) string {
+	return "COALESCE((" + column + "->>'" + key + "')::boolean, false)"
+}
 
 // Evaluate loads the team, the inbox addresses and the waiting contact, then decides.
 // messages are oldest first and already include the message being ingested.
@@ -25,13 +30,13 @@ func Evaluate(db *sqlx.DB, inboxID int, messages []Header) (Decision, error) {
 	if err != nil {
 		return Decision{}, err
 	}
-	return Decide(messages, lookup(db), team, inbox, waitingID), nil
+	return Decide(messages, lookup(db), Directory{Team: team, Inbox: inbox}, waitingID), nil
 }
 
 // BlocksDomainMatch reports whether email belongs to an agent or to this inbox.
 // Those addresses do not receive an organization from their domain.
 func BlocksDomainMatch(db *sqlx.DB, inboxID int, email string) (bool, error) {
-	email = canon(email)
+	email = canonicalEmail(email)
 	if email == "" {
 		return false, nil
 	}
@@ -63,7 +68,7 @@ func Provisional(db *sqlx.DB, conversationID int) (bool, error) {
 		SELECT i.channel,
 		       u.email,
 		       u.external_user_id,
-		       COALESCE((c.meta->>'`+MetaLock+`')::boolean, false) AS locked
+		       `+metaFlag("c.meta", MetaLock)+` AS locked
 		FROM conversations c
 		JOIN users u ON u.id = c.contact_id
 		JOIN inboxes i ON i.id = c.inbox_id
@@ -71,7 +76,7 @@ func Provisional(db *sqlx.DB, conversationID int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if row.Locked || row.Channel != "email" {
+	if row.Locked || row.Channel != inbox.ChannelEmail {
 		return false, nil
 	}
 	if row.ExternalID.String == WaitingExternalID {
@@ -81,7 +86,7 @@ func Provisional(db *sqlx.DB, conversationID int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	_, ok := team[canon(row.Email.String)]
+	_, ok := team[canonicalEmail(row.Email.String)]
 	return ok, nil
 }
 
@@ -98,7 +103,7 @@ func Apply(db *sqlx.DB, conversationID int, d Decision) (bool, error) {
 	}
 	err := db.Get(&cur, `
 		SELECT contact_id, organization_id,
-		       COALESCE((meta->>'`+MetaLock+`')::boolean, false) AS locked
+		       `+metaFlag("meta", MetaLock)+` AS locked
 		FROM conversations WHERE id = $1`, conversationID)
 	if err != nil {
 		return false, err
@@ -112,7 +117,7 @@ func Apply(db *sqlx.DB, conversationID int, d Decision) (bool, error) {
 	if !changed {
 		// Keep a Slack update that has not been delivered yet.
 		if err := db.Get(&pending, `
-			SELECT COALESCE((meta->>'`+MetaSlackPending+`')::boolean, false)
+			SELECT `+metaFlag("meta", MetaSlackPending)+`
 			FROM conversations WHERE id = $1`, conversationID); err != nil {
 			return false, err
 		}
@@ -127,7 +132,7 @@ func Apply(db *sqlx.DB, conversationID int, d Decision) (bool, error) {
 		    ),
 		    updated_at = NOW()
 		WHERE id = $7
-		  AND COALESCE((meta->>'`+MetaLock+`')::boolean, false) = false`,
+		  AND `+metaFlag("meta", MetaLock)+` = false`,
 		d.ContactID, nextOrg, MetaLock, d.Lock, MetaSlackPending, pending, conversationID)
 	return changed, err
 }
@@ -155,90 +160,11 @@ func LoadHeaders(db *sqlx.DB, conversationID int) ([]Header, error) {
 	out := make([]Header, 0, len(metas))
 	for _, meta := range metas {
 		h := ParseHeader(meta)
-		if useful(h) {
+		if HasAddress(h) {
 			out = append(out, h)
 		}
 	}
 	return out, nil
-}
-
-// Backfill reassigns email conversations whose contact is an agent.
-// It is idempotent: a locked conversation and a second run stay as they are.
-func Backfill(db *sqlx.DB) error {
-	if _, err := ensureWaiting(db); err != nil {
-		return err
-	}
-	var ids []struct {
-		ID      int `db:"id"`
-		InboxID int `db:"inbox_id"`
-	}
-	if err := db.Select(&ids, `
-		SELECT c.id, c.inbox_id
-		FROM conversations c
-		JOIN inboxes i ON i.id = c.inbox_id
-		JOIN users u ON u.id = c.contact_id
-		WHERE i.channel = 'email'
-		  AND COALESCE((c.meta->>'`+MetaLock+`')::boolean, false) = false
-		  AND EXISTS (
-		    SELECT 1 FROM users a
-		    WHERE a.type = 'agent' AND a.deleted_at IS NULL
-		      AND a.email IS NOT NULL AND a.email <> ''
-		      AND LOWER(a.email) = LOWER(u.email)
-		  )`); err != nil {
-		return err
-	}
-	for _, row := range ids {
-		headers, err := LoadHeaders(db, row.ID)
-		if err != nil {
-			log.Printf("emailassign: conversation %d headers: %v", row.ID, err)
-			continue
-		}
-		// No stored addresses: leave the conversation. Imported mail sometimes has none.
-		if len(headers) == 0 {
-			continue
-		}
-		decision, err := Evaluate(db, row.InboxID, headers)
-		if err != nil {
-			log.Printf("emailassign: conversation %d: %v", row.ID, err)
-			continue
-		}
-		if _, err := Apply(db, row.ID, decision); err != nil {
-			log.Printf("emailassign: conversation %d apply: %v", row.ID, err)
-		}
-	}
-	return nil
-}
-
-// RootUpdater refreshes one conversation's Slack thread root.
-type RootUpdater interface {
-	UpdateRoot(ctx context.Context, conversationUUID string) error
-}
-
-// RefreshSlackRoots updates Slack roots left pending by an assignment and clears the mark.
-func RefreshSlackRoots(ctx context.Context, db *sqlx.DB, roots RootUpdater) {
-	var uuids []string
-	if err := db.Select(&uuids, `
-		SELECT uuid FROM conversations
-		WHERE COALESCE((meta->>'`+MetaSlackPending+`')::boolean, false)
-		ORDER BY id`); err != nil {
-		log.Printf("emailassign: pending slack roots: %v", err)
-		return
-	}
-	for _, uuid := range uuids {
-		if ctx.Err() != nil {
-			return
-		}
-		if err := roots.UpdateRoot(ctx, uuid); err != nil {
-			log.Printf("emailassign: slack root %s: %v", uuid, err)
-			continue
-		}
-		if _, err := db.Exec(`
-			UPDATE conversations
-			SET meta = jsonb_set(COALESCE(meta, '{}'::jsonb), ARRAY[$1], 'false'::jsonb, true)
-			WHERE uuid = $2`, MetaSlackPending, uuid); err != nil {
-			log.Printf("emailassign: clear slack pending %s: %v", uuid, err)
-		}
-	}
 }
 
 func ensureWaiting(db *sqlx.DB) (int, error) {
@@ -261,7 +187,7 @@ func teamEmails(db *sqlx.DB) (map[string]struct{}, error) {
 	}
 	out := make(map[string]struct{}, len(emails))
 	for _, email := range emails {
-		if e := canon(email.String); e != "" {
+		if e := canonicalEmail(email.String); e != "" {
 			out[e] = struct{}{}
 		}
 	}
@@ -278,7 +204,7 @@ func inboxEmails(db *sqlx.DB, inboxID int) (map[string]struct{}, error) {
 	}
 	out := map[string]struct{}{}
 	for _, email := range raw {
-		if e := canon(email.String); e != "" {
+		if e := canonicalEmail(email.String); e != "" {
 			out[e] = struct{}{}
 		}
 	}
@@ -287,7 +213,7 @@ func inboxEmails(db *sqlx.DB, inboxID int) (map[string]struct{}, error) {
 
 func lookup(db *sqlx.DB) func(string) *Contact {
 	return func(email string) *Contact {
-		email = canon(email)
+		email = canonicalEmail(email)
 		if email == "" {
 			return nil
 		}

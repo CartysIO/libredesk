@@ -1,10 +1,12 @@
 // Package emailassign chooses the contact and organization of an email conversation.
 //
 // The support team is every non-deleted agent. Inbox addresses count the same way.
-// A conversation stays provisional (the shared "Sin cliente" contact, or the agent
-// when the thread has nobody else) until a customer with a default organization is
-// known. After that the assignment is locked. A person can still change the
-// organization by hand, and that locks it too.
+// The oldest message decides. A customer who wrote it is the contact. A support sender's
+// To is the contact when those customers already exist and share one default organization.
+// Anything still unknown stays on the shared "Sin cliente" contact, except a thread that
+// never leaves support: that one stays with the agent, and a later message does not move it.
+// Once a customer with a default organization is assigned, the assignment is locked.
+// A person can still change the organization by hand, and that locks it too.
 package emailassign
 
 import (
@@ -40,6 +42,12 @@ type Header struct {
 	Bcc  []string
 }
 
+// Directory is the support team and one inbox. Both are addresses that are not customers.
+type Directory struct {
+	Team  map[string]struct{}
+	Inbox map[string]struct{}
+}
+
 // Decision is who the conversation belongs to. Lock is set only for a customer
 // who has a default organization. OrganizationID 0 clears the organization.
 type Decision struct {
@@ -49,28 +57,33 @@ type Decision struct {
 }
 
 // Decide reads messages oldest first. lookup returns an existing contact or agent
-// and must not create one. team and inbox are canonical addresses. waitingID is
-// the shared contact used while the customer is unknown.
-func Decide(messages []Header, lookup func(email string) *Contact, team, inbox map[string]struct{}, waitingID int) Decision {
+// and must not create one. waitingID is the shared contact used while the customer
+// is unknown.
+func Decide(messages []Header, lookup func(email string) *Contact, dir Directory, waitingID int) Decision {
 	waiting := Decision{ContactID: waitingID}
 	if len(messages) == 0 || waitingID == 0 {
 		return waiting
 	}
 	first := messages[0]
-	from := canon(first.From)
+	from := canonicalEmail(first.From)
 
 	// The person who wrote first is the customer, even before they have an organization.
 	// A later message does not replace them, and the To is not consulted.
-	if external(from, team, inbox) {
-		if c := qualified(lookup, from, team, inbox, waitingID); c != nil {
+	if dir.outside(from) {
+		if c := qualified(lookup, from, dir, waitingID); c != nil {
 			return locked(*c)
 		}
 		return waiting
 	}
 
 	var candidates []Contact
+	toNamesOutsider := false
 	for _, addr := range first.To {
-		if c := qualified(lookup, canon(addr), team, inbox, waitingID); c != nil {
+		email := canonicalEmail(addr)
+		if dir.outside(email) {
+			toNamesOutsider = true
+		}
+		if c := qualified(lookup, email, dir, waitingID); c != nil {
 			candidates = append(candidates, *c)
 		}
 	}
@@ -89,47 +102,99 @@ func Decide(messages []Header, lookup func(email string) *Contact, team, inbox m
 		}
 		byEmail := make(map[string]Contact, len(candidates))
 		for _, c := range candidates {
-			byEmail[canon(c.Email)] = c
+			byEmail[canonicalEmail(c.Email)] = c
 		}
 		for _, msg := range messages[1:] {
-			if c, ok := byEmail[canon(msg.From)]; ok {
+			if c, ok := byEmail[canonicalEmail(msg.From)]; ok {
 				return locked(c)
 			}
 		}
 		return waiting
 	}
 
-	// The To named nobody we already know. A later message from a customer does.
-	for _, msg := range messages[1:] {
-		if c := qualified(lookup, canon(msg.From), team, inbox, waitingID); c != nil {
-			return locked(*c)
+	// The To names someone outside support, but nobody there already has an organization.
+	// A later message from a customer who has one assigns them. Until then, wait.
+	if toNamesOutsider {
+		for _, msg := range messages[1:] {
+			if c := qualified(lookup, canonicalEmail(msg.From), dir, waitingID); c != nil {
+				return locked(*c)
+			}
 		}
+		return waiting
 	}
 
-	for _, addr := range append(append([]string{}, first.Cc...), first.Bcc...) {
-		if external(canon(addr), team, inbox) {
-			return waiting
-		}
+	// From and To are only support. Someone else in Cc or Bcc means this is not an internal thread.
+	if namesOutsider(append(append([]string{}, first.Cc...), first.Bcc...), dir) {
+		return waiting
 	}
 
-	// The thread never leaves the team. The agent who sent it keeps it, provisionally.
-	if _, ok := team[from]; ok {
-		if c := lookup(from); c != nil && c.ID != 0 && c.ID != waitingID {
-			return Decision{ContactID: c.ID, OrganizationID: c.OrganizationID}
-		}
-	}
-	return waiting
+	// The thread never leaves support. The agent keeps it, and a later customer does not take it.
+	return supportAgent(first, lookup, dir, waitingID)
 }
 
-func qualified(lookup func(string) *Contact, email string, team, inbox map[string]struct{}, waitingID int) *Contact {
-	if !external(email, team, inbox) {
+// outside reports whether email belongs to a customer: not an agent and not this inbox.
+func (d Directory) outside(email string) bool {
+	if email == "" {
+		return false
+	}
+	if _, ok := d.Team[email]; ok {
+		return false
+	}
+	if _, ok := d.Inbox[email]; ok {
+		return false
+	}
+	return true
+}
+
+func (d Directory) agent(email string) bool {
+	_, ok := d.Team[email]
+	return ok
+}
+
+func namesOutsider(addrs []string, dir Directory) bool {
+	for _, addr := range addrs {
+		if dir.outside(canonicalEmail(addr)) {
+			return true
+		}
+	}
+	return false
+}
+
+func qualified(lookup func(string) *Contact, email string, dir Directory, waitingID int) *Contact {
+	if !dir.outside(email) {
 		return nil
 	}
 	c := lookup(email)
 	if c == nil || c.ID == 0 || c.ID == waitingID || c.OrganizationID == 0 {
 		return nil
 	}
-	if !external(canon(c.Email), team, inbox) {
+	if !dir.outside(canonicalEmail(c.Email)) {
+		return nil
+	}
+	return c
+}
+
+// supportAgent is the agent who sent an internal thread, or the first agent on it
+// when the sender is an inbox address. With no agent, the conversation waits.
+func supportAgent(first Header, lookup func(string) *Contact, dir Directory, waitingID int) Decision {
+	waiting := Decision{ContactID: waitingID}
+	if c := knownAgent(lookup, canonicalEmail(first.From), dir, waitingID); c != nil {
+		return provisional(*c)
+	}
+	for _, addr := range append(append([]string{}, first.To...), append(first.Cc, first.Bcc...)...) {
+		if c := knownAgent(lookup, canonicalEmail(addr), dir, waitingID); c != nil {
+			return provisional(*c)
+		}
+	}
+	return waiting
+}
+
+func knownAgent(lookup func(string) *Contact, email string, dir Directory, waitingID int) *Contact {
+	if !dir.agent(email) {
+		return nil
+	}
+	c := lookup(email)
+	if c == nil || c.ID == 0 || c.ID == waitingID {
 		return nil
 	}
 	return c
@@ -139,20 +204,11 @@ func locked(c Contact) Decision {
 	return Decision{ContactID: c.ID, OrganizationID: c.OrganizationID, Lock: true}
 }
 
-func external(email string, team, inbox map[string]struct{}) bool {
-	if email == "" {
-		return false
-	}
-	if _, ok := team[email]; ok {
-		return false
-	}
-	if _, ok := inbox[email]; ok {
-		return false
-	}
-	return true
+func provisional(c Contact) Decision {
+	return Decision{ContactID: c.ID, OrganizationID: c.OrganizationID}
 }
 
-func canon(value string) string {
+func canonicalEmail(value string) string {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return ""

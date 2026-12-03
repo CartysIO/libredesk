@@ -76,7 +76,7 @@ func (m *Manager) reassignEmailConversation(conversationID int, in models.Incomi
 		return err
 	}
 	incoming := emailassign.ParseHeader(in.Meta)
-	if emailassignHeaderUseful(incoming) {
+	if emailassign.HasAddress(incoming) {
 		headers = append(headers, incoming)
 	}
 	if len(headers) == 0 {
@@ -92,10 +92,6 @@ func (m *Manager) reassignEmailConversation(conversationID int, in models.Incomi
 	}
 	m.broadcastEmailAssignment(conversationID)
 	return nil
-}
-
-func emailassignHeaderUseful(h emailassign.Header) bool {
-	return h.From != "" || len(h.To) > 0 || len(h.Cc) > 0 || len(h.Bcc) > 0
 }
 
 func (m *Manager) broadcastEmailAssignment(conversationID int) {
@@ -119,16 +115,9 @@ func (m *Manager) broadcastEmailAssignment(conversationID int) {
 }
 
 // LockEmailContactAssignment stops the automatic rule after a person changes the organization.
+// The contact did not change, so this does not refresh the Slack thread.
 func (m *Manager) LockEmailContactAssignment(uuid string) error {
-	if err := emailassign.Lock(m.db, uuid); err != nil {
-		return err
-	}
-	if m.webhookStore != nil {
-		m.webhookStore.TriggerEvent(wmodels.EventConversationContactChanged, map[string]any{
-			"conversation_uuid": uuid,
-		})
-	}
-	return nil
+	return emailassign.Lock(m.db, uuid)
 }
 
 // emailSenderSkipsDomain reports whether this address is an agent or an inbox address.

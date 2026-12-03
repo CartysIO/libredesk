@@ -48,6 +48,7 @@ func stringsOf(v any) []string {
 	}
 }
 
-func useful(h Header) bool {
+// HasAddress reports whether the header names a sender or a recipient.
+func HasAddress(h Header) bool {
 	return h.From != "" || len(h.To) > 0 || len(h.Cc) > 0 || len(h.Bcc) > 0
 }

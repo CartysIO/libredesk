@@ -111,7 +111,7 @@ func TestBackfillTeamOnlyStaysWithAgent(t *testing.T) {
 	}
 }
 
-func TestBackfillWithoutHeadersStays(t *testing.T) {
+func TestBackfillWithoutHeadersWaits(t *testing.T) {
 	db := testutil.NewDB(t, "emailassign_no_headers")
 	buresh := insertOrg(t, db, "Buresh Building Systems", "team_buresh")
 	db.MustExec(`INSERT INTO users (type, first_name, email) VALUES ('agent', 'Omer', 'omer@clyr.io')`)
@@ -136,8 +136,12 @@ func TestBackfillWithoutHeadersStays(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := readAssignment(t, db, convID)
-	if got.ContactID != omerID || got.Locked || !got.OrganizationID.Valid || int(got.OrganizationID.Int64) != buresh {
-		t.Fatalf("headerless thread = %+v, want agent %d org %d left in place", got, omerID, buresh)
+	var waitingID int
+	if err := db.Get(&waitingID, `SELECT id FROM users WHERE external_user_id = $1 AND email IS NULL`, WaitingExternalID); err != nil {
+		t.Fatal(err)
+	}
+	if got.ContactID != waitingID || got.Locked || got.OrganizationID.Valid {
+		t.Fatalf("headerless thread = %+v, want waiting contact %d with no organization", got, waitingID)
 	}
 }
 
