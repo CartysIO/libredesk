@@ -44,6 +44,14 @@ async function initApp () {
     }
   }
 
+  // Dev server only: the backend it proxies to can serve an older catalog than this
+  // source tree, so keys it lacks come from i18n/en-US.json. The built app is served
+  // by the binary that holds the same catalog, and this import is not in its bundle.
+  if (import.meta.env.DEV) {
+    const source = (await import('../../../../i18n/en-US.json')).default
+    i18nConfig.messages['en-US'] = { ...source, ...i18nConfig.messages['en-US'] }
+  }
+
   const i18n = initI18n(i18nConfig)
   const app = createApp(Root)
   const pinia = createPinia()
