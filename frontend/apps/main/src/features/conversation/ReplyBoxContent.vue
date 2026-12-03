@@ -1,6 +1,10 @@
 <template>
   <!-- Set fixed width only when not in fullscreen. -->
-  <div class="flex flex-col h-full" :class="{ 'max-h-[600px]': !isFullscreen }">
+  <div
+    class="flex flex-col h-full"
+    :class="{ 'max-h-[600px]': !isFullscreen }"
+    @keydown="handleRootKeydown"
+  >
     <!-- Message type + window controls -->
     <div
       class="flex shrink-0 items-center justify-between gap-2"
@@ -230,7 +234,7 @@
         :getSuggestions="getSuggestions"
         :getConversationSuggestions="getConversationSuggestions"
         @aiGenerationChange="emit('aiGenerationChange', $event)"
-        @send="handleSend"
+        @send="handleKeyboardSend"
         @mentionsChanged="handleMentionsChanged"
         @filesDropped="handleFilesDropped"
         @toggleMessageType="toggleMessageType"
@@ -303,6 +307,7 @@ import { useI18n } from 'vue-i18n'
 import { validateEmail } from '@shared-ui/utils/string'
 import { useMacroStore } from '@main/stores/macro'
 import api from '@main/api'
+import { isSendChord } from '@main/components/editor/editorKeys'
 import {
   createLatestConversationSuggestionFetcher,
   getConversationSuggestions as fetchConversationSuggestions
@@ -562,6 +567,28 @@ const validateBeforeSend = async () => {
  */
 const handleSend = async () => {
   if (!(await validateBeforeSend())) return
+  emit('send')
+}
+
+/**
+ * Cmd+Enter / Ctrl+Enter sends from any field of the reply box (To, CC, BCC, subject).
+ * The editor handles the chord itself, so its events are skipped here.
+ */
+const handleRootKeydown = (event) => {
+  if (event.defaultPrevented || !isSendChord(event)) return
+  if (event.target?.closest?.('.ProseMirror')) return
+  event.preventDefault()
+  handleKeyboardSend()
+}
+
+/**
+ * Send from the keyboard. Same rules as the Send button: nothing goes out while a send is in
+ * flight, or when the button would be disabled (empty reply, upload in progress, draft loading).
+ */
+const handleKeyboardSend = async () => {
+  if (props.isSending) return
+  if (!(await validateBeforeSend())) return
+  if (!enableSend.value) return
   emit('send')
 }
 

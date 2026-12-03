@@ -4,26 +4,36 @@
       <DialogHeader>
         <DialogTitle>{{ t('navigation.keyboardShortcuts') }}</DialogTitle>
       </DialogHeader>
-      <div class="mt-2 space-y-6">
-        <div v-for="group in groups" :key="group.title" class="space-y-3">
+      <div class="mt-2 max-h-[70vh] space-y-6 overflow-y-auto pr-1">
+        <div v-for="group in groups" :key="group.id" class="space-y-3">
           <h4 class="sidebar-section-label">
             {{ group.title }}
           </h4>
           <div class="space-y-2">
             <div
               v-for="item in group.items"
-              :key="item.label"
-              class="flex items-center justify-between text-sm"
+              :key="item.id"
+              class="flex items-center justify-between gap-4 text-sm"
             >
-              <span>{{ item.label }}</span>
-              <span class="flex items-center gap-1">
-                <kbd
-                  v-for="key in item.keys"
-                  :key="key"
-                  class="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground"
-                >
-                  {{ key }}
-                </kbd>
+              <span class="min-w-0">{{ item.label }}</span>
+              <span class="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                <template v-for="(binding, bindingIndex) in item.bindings" :key="bindingIndex">
+                  <span v-if="bindingIndex > 0" class="px-0.5 text-xs text-muted-foreground">
+                    {{ orLabel }}
+                  </span>
+                  <template v-for="(step, stepIndex) in binding" :key="stepIndex">
+                    <span v-if="stepIndex > 0" class="px-0.5 text-xs text-muted-foreground">
+                      {{ thenLabel }}
+                    </span>
+                    <kbd
+                      v-for="(key, keyIndex) in step"
+                      :key="keyIndex"
+                      class="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground"
+                    >
+                      {{ key }}
+                    </kbd>
+                  </template>
+                </template>
               </span>
             </div>
           </div>
@@ -37,6 +47,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared-ui/components/ui/dialog'
+import { useUserStore } from '@main/stores/user'
+import {
+  SHORTCUT_GROUP_LABELS,
+  formatBinding,
+  groupedShortcuts,
+  isMacPlatform,
+  shortcutLabel
+} from '@main/features/command/shortcuts'
 
 defineProps({
   open: {
@@ -46,46 +64,26 @@ defineProps({
 })
 defineEmits(['update:open'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const userStore = useUserStore()
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-const mod = isMac ? '⌘' : 'Ctrl'
-const alt = isMac ? '⌥' : 'Alt'
+const isMac = isMacPlatform()
 
-const groups = computed(() => [
-  {
-    title: t('globals.terms.general'),
-    items: [
-      { label: t('shortcuts.openCommandBar'), keys: [mod, 'K'] },
-      { label: t('navigation.keyboardShortcuts'), keys: [mod, '/'] },
-      { label: t('conversation.newConversation'), keys: [alt, 'C'] }
-    ]
-  },
-  {
-    title: t('globals.terms.conversation', 2),
-    items: [
-      { label: t('shortcuts.previousConversation'), keys: [alt, 'J'] },
-      { label: t('shortcuts.nextConversation'), keys: [alt, 'K'] },
-      { label: t('globals.terms.snooze'), keys: [alt, 'Z'] },
-      { label: t('actions.setPriority'), keys: [alt, 'P'] },
-      { label: t('actions.assignAgent'), keys: [alt, 'A'] },
-      { label: t('command.switchToReply'), keys: [alt, 'R'] },
-      { label: t('command.switchToPrivateNote'), keys: [alt, 'N'] },
-      { label: t('conversation.bulkActions.selectConversation'), keys: [alt, 'X'] },
-      { label: t('globals.terms.resolve'), keys: [alt, 'E'] },
-      { label: t('globals.terms.reopen'), keys: [alt, 'O'] }
-    ]
-  },
-  {
-    title: t('shortcuts.replyEditor'),
-    items: [
-      { label: t('actions.openMacros'), keys: [mod, 'M'] },
-      { label: t('shortcuts.toggleReplyType'), keys: [mod, 'P'] },
-      { label: t('shortcuts.minimizeReplyBox'), keys: [alt, 'M'] },
-      { label: t('actions.sendReply'), keys: ['Ctrl', 'Enter'] },
-      { label: t('globals.terms.bold'), keys: [mod, 'B'] },
-      { label: t('globals.terms.italic'), keys: [mod, 'I'] }
-    ]
-  }
-])
+// New keys carry a fallback: the running backend can serve an older catalog.
+const tf = (key, fallback) => (te(key) ? t(key) : fallback)
+const thenLabel = computed(() => tf('shortcuts.then', 'then'))
+const orLabel = computed(() => tf('shortcuts.or', 'or'))
+
+// Everything listed here comes from the shortcut registry, the same one the key handler reads.
+const groups = computed(() =>
+  groupedShortcuts((permission) => userStore.can(permission)).map(({ group, items }) => ({
+    id: group,
+    title: shortcutLabel(SHORTCUT_GROUP_LABELS[group], t, te),
+    items: items.map((item) => ({
+      id: item.id,
+      label: shortcutLabel(item, t, te),
+      bindings: item.bindings.map((sequence) => formatBinding(sequence, { isMac }))
+    }))
+  }))
+)
 </script>

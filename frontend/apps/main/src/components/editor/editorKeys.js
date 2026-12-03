@@ -1,0 +1,28 @@
+const isMod = (event) => event.ctrlKey || event.metaKey
+
+/**
+ * True for Cmd+Enter or Ctrl+Enter with no other modifier: the "send" chord in every composer.
+ * Plain Enter (new paragraph) and Shift+Enter (line break) never send.
+ */
+export function isSendChord(event) {
+  return Boolean(
+    event && event.key === 'Enter' && isMod(event) && !event.shiftKey && !event.altKey && !event.isComposing
+  )
+}
+
+/**
+ * What the reply editor does with a key press: 'send', 'toggleType' (reply / private note) or
+ * null (the editor handles the key itself).
+ */
+export function editorKeyAction(event) {
+  if (isSendChord(event)) return 'send'
+  if (
+    isMod(event) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    String(event.key).toLowerCase() === 'p'
+  ) {
+    return 'toggleType'
+  }
+  return null
+}

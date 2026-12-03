@@ -4,9 +4,11 @@
       <router-link
         :to="conversationRoute"
         :aria-current="isCurrent ? 'page' : undefined"
+        :data-conversation-uuid="conversation.uuid"
         class="desk-list-row group relative block cursor-pointer px-3 py-2.5 transition-all duration-180 ease-out focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         :class="{
           'ring-1 ring-primary/20': isCurrent,
+          'desk-list-row--cursor ring-2 ring-ring': isCursor,
           'can-hover:hover:border-border/80 can-hover:hover:shadow-md': !isCurrent,
           'border-primary/30 bg-primary/5': isItemSelected && !isCurrent,
           'can-hover:hover:bg-accent/60': !isCurrent && !isItemSelected
@@ -208,6 +210,7 @@ import { useTeamStore } from '@main/stores/team'
 import { useAppSettingsStore } from '@main/stores/appSettings'
 import { useBulkActionPermissions } from '@/composables/useBulkActionPermissions'
 import { useI18n } from 'vue-i18n'
+import { useListCursor } from '@main/features/command/useListCursor'
 
 let timer = null
 const now = ref(new Date())
@@ -217,6 +220,7 @@ const usersStore = useUsersStore()
 const teamStore = useTeamStore()
 const appSettingsStore = useAppSettingsStore()
 const { canBulkAct } = useBulkActionPermissions()
+const { cursorUuid } = useListCursor()
 const { t } = useI18n()
 
 const props = defineProps({
@@ -335,6 +339,9 @@ const showSubject = computed(
 const isUnread = computed(() => props.conversation.unread_message_count > 0)
 
 const isCurrent = computed(() => props.conversation.uuid === props.currentConversation?.uuid)
+
+// The row j/k moved to (keyboard cursor); the open conversation has its own marker.
+const isCursor = computed(() => cursorUuid.value === props.conversation.uuid && !isCurrent.value)
 
 const isItemSelected = computed(() => {
   return conversationStore.isSelected(props.conversation.uuid)

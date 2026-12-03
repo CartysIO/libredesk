@@ -72,9 +72,13 @@
               {{ command.hint }}
             </span>
             <span class="ml-auto flex shrink-0 items-center gap-1 pl-3">
-              <template v-if="command.shortcut">
-                <kbd v-for="key in command.shortcut" :key="key" :class="KBD_CLASS">
-                  {{ KEY_LABELS[key] || key }}
+              <template v-if="shortcutHint(command.id)">
+                <kbd
+                  v-for="(key, index) in shortcutHint(command.id)"
+                  :key="`${index}-${key}`"
+                  :class="KBD_CLASS"
+                >
+                  {{ key }}
                 </kbd>
               </template>
               <ChevronRight
@@ -138,6 +142,7 @@ import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { useCommandRegistry, commandMatches } from './useCommandRegistry'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
 import { SECTION_ORDER, SECTION_LABEL_KEYS, SECTION_LABEL_PLURAL } from './sections'
+import { hintForCommand, isMacPlatform } from './shortcuts'
 import { useNavigationCommands } from './providers/useNavigationCommands'
 import { useCreateCommands } from './providers/useCreateCommands'
 import { useAccountCommands } from './providers/useAccountCommands'
@@ -153,8 +158,9 @@ const palette = useCommandPalette()
 const { open, parent, searchTerm, macroContext, closePalette, setParent } = palette
 const showSnoozeDatePicker = ref(false)
 const highlightedValue = ref('')
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
-const KEY_LABELS = isMac ? { Ctrl: '⌘', Alt: '⌥' } : {}
+const isMac = isMacPlatform()
+// Hints come from the shortcut registry, keyed by command id.
+const shortcutHint = (commandId) => hintForCommand(commandId, { isMac })?.flat()
 
 useGlobalShortcuts()
 
