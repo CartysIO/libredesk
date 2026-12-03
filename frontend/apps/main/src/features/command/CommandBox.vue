@@ -96,7 +96,7 @@
       class="desk-command-footer flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 bg-muted/35 px-4 py-2.5"
     >
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd class="desk-kbd">Enter</kbd>
+        <kbd v-for="key in selectKeys" :key="key" class="desk-kbd">{{ key }}</kbd>
         {{ $t('globals.terms.select') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
@@ -104,7 +104,7 @@
         {{ $t('command.navigate') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd class="desk-kbd">Esc</kbd>
+        <kbd v-for="key in closeKeys" :key="key" class="desk-kbd">{{ key }}</kbd>
         {{ $t('globals.messages.close') }}
       </span>
       <span v-if="parent" class="flex items-center gap-1 text-xs text-muted-foreground">
@@ -141,7 +141,7 @@ import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { useCommandRegistry, commandMatches } from './useCommandRegistry'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
 import { SECTION_ORDER, SECTION_LABEL_KEYS, SECTION_LABEL_PLURAL } from './sections'
-import { hintForCommand, isMacPlatform } from './shortcuts'
+import { formatChord, hintForCommand, isMacPlatform } from './shortcuts'
 import { useNavigationCommands } from './providers/useNavigationCommands'
 import { useCreateCommands } from './providers/useCreateCommands'
 import { useAccountCommands } from './providers/useAccountCommands'
@@ -158,6 +158,9 @@ const { open, parent, searchTerm, macroContext, closePalette, setParent } = pale
 const showSnoozeDatePicker = ref(false)
 const highlightedValue = ref('')
 const isMac = isMacPlatform()
+// Footer chips use the same key labels as the rows (↵ on a Mac).
+const selectKeys = formatChord('enter', { isMac })
+const closeKeys = formatChord('escape', { isMac })
 // Hints come from the shortcut registry, keyed by command id.
 // Steps of key labels: a sequence ('g' then 'i') has two steps.
 const shortcutHint = (commandId) => hintForCommand(commandId, { isMac }) || []

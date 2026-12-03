@@ -1,7 +1,7 @@
 <template>
   <Dialog :open="open" @update:open="$emit('update:open', $event)">
     <DialogContent
-      class="flex max-h-[min(88dvh,760px)] w-[calc(100%-1.5rem)] flex-col gap-0 p-0 shadow-lg sm:max-w-3xl"
+      class="desk-shortcuts-dialog flex max-h-[min(88dvh,760px)] w-[calc(100%-1.5rem)] flex-col gap-0 p-0 shadow-lg sm:max-w-3xl"
     >
       <DialogHeader class="shrink-0 space-y-1 border-b border-border/60 px-5 py-4 pr-12 text-left">
         <DialogTitle>{{ t('navigation.keyboardShortcuts') }}</DialogTitle>

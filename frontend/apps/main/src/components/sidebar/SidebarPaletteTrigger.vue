@@ -7,7 +7,7 @@
       :aria-keyshortcuts="ariaKeys"
       @click="open"
     >
-      <Search />
+      <Command />
       <span class="min-w-0 flex-1 truncate text-xs">{{ label }}</span>
       <span
         class="flex shrink-0 items-center gap-0.5 group-data-[collapsible=icon]:hidden"
@@ -22,7 +22,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search } from 'lucide-vue-next'
+import { Command } from 'lucide-vue-next'
 import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@shared-ui/components/ui/sidebar'
 import { useCommandPalette } from '@main/features/command/useCommandPalette'
 import { formatChord, isMacPlatform } from '@main/features/command/shortcuts'

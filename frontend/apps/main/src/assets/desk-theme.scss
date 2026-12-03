@@ -1692,6 +1692,11 @@ html[data-app='desk'] .desk-command-dialog {
   }
 }
 
+// The shortcut help is an overlay like the palette: same lift, visible in dark too.
+html[data-app='desk'] .desk-shortcuts-dialog {
+  box-shadow: var(--desk-shadow-lg);
+}
+
 html[data-app='desk'] .desk-command-palette {
   [cmdk-input-wrapper] {
     height: 3.5rem;

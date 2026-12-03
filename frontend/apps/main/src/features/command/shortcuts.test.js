@@ -376,6 +376,7 @@ describe('palette hints and labels', () => {
     expect(hintForCommand('conv.resolve', { isMac: false })).toEqual([['E']])
     expect(hintForCommand('conv.reopen', { isMac: true })).toEqual([['⌥', 'O']])
     expect(hintForCommand('goto.inbox.assigned', { isMac: false })).toEqual([['G'], ['I']])
+    expect(hintForCommand('goto.organizations', { isMac: false })).toEqual([['G'], ['O']])
     expect(hintForCommand('conv.macro', { isMac: true })).toEqual([['⌘', 'M']])
     expect(hintForCommand('account.shortcuts', { isMac: false })).toEqual([['?']])
     expect(shortcutForCommand('conv.unknown')).toBeNull()

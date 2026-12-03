@@ -93,6 +93,7 @@ export const SHORTCUTS = [
     labelKey: 'globals.terms.organization',
     plural: true,
     bindings: [['g', 'o']],
+    commandId: 'goto.organizations',
     permission: 'contacts:read'
   },
   {
