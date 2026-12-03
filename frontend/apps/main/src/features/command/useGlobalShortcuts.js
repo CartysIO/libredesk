@@ -12,7 +12,7 @@ import { permissions as perms } from '@main/constants/permissions'
 import { CONVERSATION_DEFAULT_STATUSES, MACRO_CONTEXT } from '@main/constants/conversation'
 import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { SNOOZE_COMMAND } from './providers/useConversationCommands'
-import { SHORTCUTS, chordKind, createKeydownHandler } from './shortcuts'
+import { SHORTCUTS, chordKind, createKeydownHandler, shortcutAllowed } from './shortcuts'
 import { useListCursor } from './useListCursor'
 
 const LIST_ROUTE = /^(inbox|team-inbox|view-inbox)(-conversation)?$/
@@ -20,7 +20,7 @@ const LIST_ROUTE = /^(inbox|team-inbox|view-inbox)(-conversation)?$/
 const ACTIVATABLE =
   'a[href], button, summary, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"]'
 
-const permissionOf = Object.fromEntries(SHORTCUTS.map((shortcut) => [shortcut.id, shortcut.permission]))
+const shortcutById = Object.fromEntries(SHORTCUTS.map((shortcut) => [shortcut.id, shortcut]))
 
 // Which keys exist is decided in ./shortcuts.js; this file says what each one does.
 // Mod and Alt combos work while typing in the editor; single keys never do.
@@ -159,8 +159,7 @@ export function useGlobalShortcuts() {
   }
 
   const goTo = (id, navigate) => () => {
-    const permission = permissionOf[id]
-    if (permission && !userStore.can(permission)) return false
+    if (!shortcutAllowed(shortcutById[id], (permission) => userStore.can(permission))) return false
     navigate()
     return true
   }

@@ -14,6 +14,7 @@ import {
   formatBinding,
   formatChord,
   groupedShortcuts,
+  shortcutAllowed,
   hintForCommand,
   isTypingTarget,
   shortcutForCommand,
@@ -412,5 +413,19 @@ describe('palette hints and labels', () => {
     expect(ids).toContain('goto.inbox')
     expect(ids).not.toContain('goto.contacts')
     expect(ids).not.toContain('conversation.resolve')
+  })
+})
+
+describe('shortcutAllowed', () => {
+  const select = SHORTCUTS.find((shortcut) => shortcut.id === 'list.select')
+
+  it('treats an array permission as any-of', () => {
+    expect(shortcutAllowed(select, (p) => p === 'conversations:update_tags')).toBe(true)
+    expect(shortcutAllowed(select, () => false)).toBe(false)
+  })
+
+  it('hides X select from help for a user with no bulk-action permission', () => {
+    const items = groupedShortcuts(() => false).flatMap(({ items }) => items)
+    expect(items.some((shortcut) => shortcut.id === 'list.select')).toBe(false)
   })
 })

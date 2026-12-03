@@ -10,7 +10,7 @@
 // Entry fields:
 // - labelKey / plural: label, a key in i18n/en-US.json.
 // - commandId: the palette command that shows this shortcut as its hint.
-// - permission: the entry is hidden from help, and does nothing, without it.
+// - permission: the entry is hidden from help, and does nothing, without it. An array means any of them.
 // - displayOnly: handled elsewhere (the editor or the reply box); listed in help only.
 
 export const SHORTCUT_GROUPS = ['general', 'goto', 'list', 'conversation', 'composer']
@@ -143,7 +143,15 @@ export const SHORTCUTS = [
     id: 'list.select',
     group: 'list',
     labelKey: 'conversation.bulkActions.selectConversation',
-    bindings: [['x'], ['alt+x']]
+    bindings: [['x'], ['alt+x']],
+    // Same rule as useBulkActionPermissions().canBulkAct.
+    permission: [
+      'conversations:update_user_assignee',
+      'conversations:update_team_assignee',
+      'conversations:update_status',
+      'conversations:update_tags',
+      'conversations:delete'
+    ]
   },
 
   // Open conversation
@@ -518,12 +526,18 @@ export function shortcutLabel(entry, t) {
   return entry.plural ? t(entry.labelKey, 2) : t(entry.labelKey)
 }
 
+/** True when the user may use the entry: no permission, or any of its permissions. */
+export function shortcutAllowed(shortcut, can = () => true) {
+  if (!shortcut?.permission) return true
+  return [].concat(shortcut.permission).some((permission) => can(permission))
+}
+
 /** Registry entries by group, in SHORTCUT_GROUPS order, without entries `can` rejects. */
 export function groupedShortcuts(can = () => true) {
   return SHORTCUT_GROUPS.map((group) => ({
     group,
     items: SHORTCUTS.filter(
-      (shortcut) => shortcut.group === group && (!shortcut.permission || can(shortcut.permission))
+      (shortcut) => shortcut.group === group && shortcutAllowed(shortcut, can)
     )
   })).filter(({ items }) => items.length)
 }
