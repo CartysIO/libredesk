@@ -78,9 +78,13 @@
                   {{ key }}
                 </kbd>
               </template>
+              <!-- Always rendered, so the key hints of every row end in one column. -->
               <ChevronRight
-                v-if="command.group || command.navigateTo"
-                class="!h-4 !w-4 text-muted-foreground"
+                :class="[
+                  '!h-4 !w-4 text-muted-foreground',
+                  { invisible: !(command.group || command.navigateTo) }
+                ]"
+                aria-hidden="true"
               />
             </span>
           </CommandItem>
@@ -147,7 +151,7 @@ import { useBulkCommands } from './providers/useBulkCommands'
 import { useContactCommands } from './providers/useContactCommands'
 import { useEntitySearch, ENTITY_SEARCH_MIN_LENGTH } from './providers/useEntitySearch'
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const emitter = useEmitter()
 const palette = useCommandPalette()
 const { open, parent, searchTerm, macroContext, closePalette, setParent } = palette
@@ -157,7 +161,7 @@ const isMac = isMacPlatform()
 // Hints come from the shortcut registry, keyed by command id.
 // Steps of key labels: a sequence ('g' then 'i') has two steps.
 const shortcutHint = (commandId) => hintForCommand(commandId, { isMac }) || []
-const thenLabel = computed(() => (te('shortcuts.then') ? t('shortcuts.then') : 'then'))
+const thenLabel = computed(() => t('shortcuts.then'))
 
 useGlobalShortcuts()
 

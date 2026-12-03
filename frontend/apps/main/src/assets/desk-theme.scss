@@ -1717,7 +1717,10 @@ html[data-app='desk'] .desk-command-palette {
     padding-block: 0.5rem;
   }
 
-  [cmdk-group-heading] {
+  // Micro label. The reka-ui group label has no cmdk attribute: it is the
+  // first child of the group and not an option.
+  [cmdk-group-heading],
+  [role='group'] > :first-child:not([role='option']) {
     padding: 0.5rem 0.75rem 0.375rem;
     font-family: var(--desk-font-display);
     font-size: var(--desk-type-2xs);

@@ -443,18 +443,14 @@ const isWhatsAppReply = computed(
 )
 const isCramped = useIsComposerCramped()
 const emitter = useEmitter()
-const { t, te } = useI18n()
+const { t } = useI18n()
 
 // Platform key labels: ⌘↵ / ⌘K on a Mac, Ctrl+Enter / Ctrl+K elsewhere.
 const isMac = isMacPlatform()
 const keyLabel = (chord) => formatChord(chord, { isMac }).join(isMac ? '' : '+')
-const editorHint = computed(() => {
-  const keys = { send: keyLabel('mod+enter'), palette: keyLabel('mod+k') }
-  // The running backend can serve a catalog without the new key.
-  return te('editor.hint.fullKeys')
-    ? t('editor.hint.fullKeys', keys)
-    : `Shift + Enter for a new line. ${keys.send} to send. ${keys.palette} for commands.`
-})
+const editorHint = computed(() =>
+  t('editor.hint.fullKeys', { send: keyLabel('mod+enter'), palette: keyLabel('mod+k') })
+)
 const recipientId = useId()
 const insertContent = ref(null)
 const editorRef = ref(null)

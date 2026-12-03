@@ -8,7 +8,7 @@
 // - a symbol typed with Shift ('?') is matched by its key, without 'shift'.
 //
 // Entry fields:
-// - labelKey / fallback / plural: label (the running backend can serve an older catalog).
+// - labelKey / plural: label, a key in i18n/en-US.json.
 // - commandId: the palette command that shows this shortcut as its hint.
 // - permission: the entry is hidden from help, and does nothing, without it.
 // - displayOnly: handled elsewhere (the editor or the reply box); listed in help only.
@@ -16,11 +16,11 @@
 export const SHORTCUT_GROUPS = ['general', 'goto', 'list', 'conversation', 'composer']
 
 export const SHORTCUT_GROUP_LABELS = {
-  general: { labelKey: 'globals.terms.general', fallback: 'General' },
-  goto: { labelKey: 'command.section.goTo', fallback: 'Go to' },
-  list: { labelKey: 'command.section.list', fallback: 'Conversation list' },
-  conversation: { labelKey: 'globals.terms.conversation', fallback: 'Conversation' },
-  composer: { labelKey: 'shortcuts.replyEditor', fallback: 'Reply editor' }
+  general: { labelKey: 'globals.terms.general' },
+  goto: { labelKey: 'command.section.goTo' },
+  list: { labelKey: 'command.section.list' },
+  conversation: { labelKey: 'globals.terms.conversation' },
+  composer: { labelKey: 'shortcuts.replyEditor' }
 }
 
 export const GOTO_PREFIX = 'g'
@@ -31,14 +31,12 @@ export const SHORTCUTS = [
     id: 'palette',
     group: 'general',
     labelKey: 'shortcuts.openCommandBar',
-    fallback: 'Open command bar',
     bindings: [['mod+k']]
   },
   {
     id: 'help',
     group: 'general',
     labelKey: 'navigation.keyboardShortcuts',
-    fallback: 'Keyboard shortcuts',
     bindings: [['?'], ['mod+/']],
     commandId: 'account.shortcuts'
   },
@@ -46,7 +44,6 @@ export const SHORTCUTS = [
     id: 'conversation.new',
     group: 'general',
     labelKey: 'conversation.newConversation',
-    fallback: 'New conversation',
     bindings: [['c'], ['alt+c']],
     commandId: 'create.conversation',
     permission: 'conversations:write'
@@ -57,7 +54,6 @@ export const SHORTCUTS = [
     id: 'goto.inbox',
     group: 'goto',
     labelKey: 'conversation.myInbox',
-    fallback: 'My inbox',
     bindings: [['g', 'i']],
     commandId: 'goto.inbox.assigned'
   },
@@ -65,7 +61,6 @@ export const SHORTCUTS = [
     id: 'goto.unassigned',
     group: 'goto',
     labelKey: 'globals.terms.unassigned',
-    fallback: 'Unassigned',
     bindings: [['g', 'u']],
     commandId: 'goto.inbox.unassigned'
   },
@@ -73,7 +68,6 @@ export const SHORTCUTS = [
     id: 'goto.mentions',
     group: 'goto',
     labelKey: 'conversation.mentions',
-    fallback: 'Mentions',
     bindings: [['g', 'm']],
     commandId: 'goto.inbox.mentioned'
   },
@@ -81,7 +75,6 @@ export const SHORTCUTS = [
     id: 'goto.all',
     group: 'goto',
     labelKey: 'globals.messages.all',
-    fallback: 'All',
     bindings: [['g', 'a']],
     commandId: 'goto.inbox.all'
   },
@@ -89,7 +82,6 @@ export const SHORTCUTS = [
     id: 'goto.contacts',
     group: 'goto',
     labelKey: 'globals.terms.contact',
-    fallback: 'Contacts',
     plural: true,
     bindings: [['g', 'c']],
     commandId: 'goto.contacts',
@@ -99,7 +91,6 @@ export const SHORTCUTS = [
     id: 'goto.organizations',
     group: 'goto',
     labelKey: 'globals.terms.organization',
-    fallback: 'Organizations',
     plural: true,
     bindings: [['g', 'o']],
     permission: 'contacts:read'
@@ -108,7 +99,6 @@ export const SHORTCUTS = [
     id: 'goto.reports',
     group: 'goto',
     labelKey: 'globals.terms.report',
-    fallback: 'Reports',
     plural: true,
     bindings: [['g', 'r']],
     commandId: 'goto.reports./reports/overview',
@@ -118,7 +108,6 @@ export const SHORTCUTS = [
     id: 'goto.search',
     group: 'goto',
     labelKey: 'conversation.search',
-    fallback: 'Search conversations',
     bindings: [['g', 's']],
     commandId: 'goto.search'
   },
@@ -126,7 +115,6 @@ export const SHORTCUTS = [
     id: 'goto.profile',
     group: 'goto',
     labelKey: 'globals.terms.profile',
-    fallback: 'Profile',
     bindings: [['g', 'p']],
     commandId: 'goto.profile'
   },
@@ -136,28 +124,24 @@ export const SHORTCUTS = [
     id: 'list.next',
     group: 'list',
     labelKey: 'shortcuts.nextConversation',
-    fallback: 'Next conversation',
     bindings: [['j'], ['alt+k']]
   },
   {
     id: 'list.previous',
     group: 'list',
     labelKey: 'shortcuts.previousConversation',
-    fallback: 'Previous conversation',
     bindings: [['k'], ['alt+j']]
   },
   {
     id: 'list.open',
     group: 'list',
     labelKey: 'shortcuts.openConversation',
-    fallback: 'Open conversation',
     bindings: [['enter'], ['o']]
   },
   {
     id: 'list.select',
     group: 'list',
     labelKey: 'conversation.bulkActions.selectConversation',
-    fallback: 'Select conversation',
     bindings: [['x'], ['alt+x']]
   },
 
@@ -166,7 +150,6 @@ export const SHORTCUTS = [
     id: 'conversation.reply',
     group: 'conversation',
     labelKey: 'command.switchToReply',
-    fallback: 'Switch to reply',
     bindings: [['r'], ['alt+r']],
     commandId: 'conv.reply',
     permission: 'messages:write'
@@ -175,7 +158,6 @@ export const SHORTCUTS = [
     id: 'conversation.note',
     group: 'conversation',
     labelKey: 'command.switchToPrivateNote',
-    fallback: 'Switch to private note',
     bindings: [['n'], ['alt+n']],
     commandId: 'conv.private-note',
     permission: 'messages:write_private'
@@ -184,7 +166,6 @@ export const SHORTCUTS = [
     id: 'conversation.resolve',
     group: 'conversation',
     labelKey: 'globals.terms.resolve',
-    fallback: 'Resolve',
     bindings: [['e'], ['alt+e']],
     commandId: 'conv.resolve',
     permission: 'conversations:update_status'
@@ -193,7 +174,6 @@ export const SHORTCUTS = [
     id: 'conversation.reopen',
     group: 'conversation',
     labelKey: 'globals.terms.reopen',
-    fallback: 'Reopen',
     bindings: [['alt+o']],
     commandId: 'conv.reopen',
     permission: 'conversations:update_status'
@@ -202,7 +182,6 @@ export const SHORTCUTS = [
     id: 'conversation.assignMe',
     group: 'conversation',
     labelKey: 'conversation.assignSelfAction',
-    fallback: 'Assign to me',
     bindings: [['a']],
     commandId: 'conv.assign-me',
     permission: 'conversations:update_user_assignee'
@@ -211,7 +190,6 @@ export const SHORTCUTS = [
     id: 'conversation.assignAgent',
     group: 'conversation',
     labelKey: 'actions.assignAgent',
-    fallback: 'Assign agent',
     bindings: [['shift+a'], ['alt+a']],
     commandId: 'conv.assign-agent',
     permission: 'conversations:update_user_assignee'
@@ -220,7 +198,6 @@ export const SHORTCUTS = [
     id: 'conversation.status',
     group: 'conversation',
     labelKey: 'actions.setStatus',
-    fallback: 'Set status',
     bindings: [['s']],
     commandId: 'conv.status',
     permission: 'conversations:update_status'
@@ -229,7 +206,6 @@ export const SHORTCUTS = [
     id: 'conversation.priority',
     group: 'conversation',
     labelKey: 'actions.setPriority',
-    fallback: 'Set priority',
     bindings: [['p'], ['alt+p']],
     commandId: 'conv.priority',
     permission: 'conversations:update_priority'
@@ -238,7 +214,6 @@ export const SHORTCUTS = [
     id: 'conversation.tag',
     group: 'conversation',
     labelKey: 'actions.addTags',
-    fallback: 'Add tags',
     bindings: [['t']],
     commandId: 'conv.add-tag',
     permission: 'conversations:update_tags'
@@ -247,7 +222,6 @@ export const SHORTCUTS = [
     id: 'conversation.snooze',
     group: 'conversation',
     labelKey: 'globals.terms.snooze',
-    fallback: 'Snooze',
     bindings: [['z'], ['alt+z']],
     commandId: 'conv.snooze',
     permission: 'conversations:update_status'
@@ -258,7 +232,6 @@ export const SHORTCUTS = [
     id: 'composer.send',
     group: 'composer',
     labelKey: 'actions.sendReply',
-    fallback: 'Send reply',
     bindings: [['mod+enter']],
     displayOnly: true
   },
@@ -266,7 +239,6 @@ export const SHORTCUTS = [
     id: 'composer.toggleType',
     group: 'composer',
     labelKey: 'shortcuts.toggleReplyType',
-    fallback: 'Switch between reply and private note',
     bindings: [['mod+p']],
     displayOnly: true
   },
@@ -274,14 +246,12 @@ export const SHORTCUTS = [
     id: 'composer.minimize',
     group: 'composer',
     labelKey: 'shortcuts.minimizeReplyBox',
-    fallback: 'Minimize reply box',
     bindings: [['alt+m']]
   },
   {
     id: 'composer.macros',
     group: 'composer',
     labelKey: 'actions.openMacros',
-    fallback: 'Open macros',
     bindings: [['mod+m']],
     commandId: 'conv.macro'
   },
@@ -289,7 +259,6 @@ export const SHORTCUTS = [
     id: 'composer.bold',
     group: 'composer',
     labelKey: 'globals.terms.bold',
-    fallback: 'Bold',
     bindings: [['mod+b']],
     displayOnly: true
   },
@@ -297,7 +266,6 @@ export const SHORTCUTS = [
     id: 'composer.italic',
     group: 'composer',
     labelKey: 'globals.terms.italic',
-    fallback: 'Italic',
     bindings: [['mod+i']],
     displayOnly: true
   }
@@ -543,10 +511,9 @@ export function hintForCommand(commandId, options) {
   return shortcut ? formatBinding(shortcut.bindings[0], options) : null
 }
 
-/** Label of an entry or group. `t`/`te` come from vue-i18n. */
-export function shortcutLabel(entry, t, te) {
+/** Label of an entry or group. `t` comes from vue-i18n. */
+export function shortcutLabel(entry, t) {
   if (!entry) return ''
-  if (te && !te(entry.labelKey)) return entry.fallback
   return entry.plural ? t(entry.labelKey, 2) : t(entry.labelKey)
 }
 

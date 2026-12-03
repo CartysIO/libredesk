@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import enUS from '../../../../../../i18n/en-US.json'
 import {
   GOTO_PREFIX,
   SHORTCUTS,
@@ -35,7 +36,6 @@ describe('shortcut registry', () => {
     for (const shortcut of SHORTCUTS) {
       expect(SHORTCUT_GROUPS, shortcut.id).toContain(shortcut.group)
       expect(shortcut.labelKey, shortcut.id).toBeTruthy()
-      expect(shortcut.fallback, shortcut.id).toBeTruthy()
       expect(shortcut.bindings.length, shortcut.id).toBeGreaterThan(0)
     }
     for (const group of SHORTCUT_GROUPS) expect(SHORTCUT_GROUP_LABELS[group]).toBeTruthy()
@@ -388,13 +388,19 @@ describe('palette hints and labels', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('uses the fallback when the catalog lacks the key', () => {
+  it('labels an entry from its catalog key, plural when asked', () => {
     const entry = SHORTCUTS.find((s) => s.id === 'list.open')
     const t = (k, count) => (count ? `${k}:${count}` : k)
-    expect(shortcutLabel(entry, t, () => false)).toBe('Open conversation')
-    expect(shortcutLabel(entry, t, () => true)).toBe('shortcuts.openConversation')
+    expect(shortcutLabel(entry, t)).toBe('shortcuts.openConversation')
     const plural = SHORTCUTS.find((s) => s.id === 'goto.contacts')
-    expect(shortcutLabel(plural, t, () => true)).toBe('globals.terms.contact:2')
+    expect(shortcutLabel(plural, t)).toBe('globals.terms.contact:2')
+  })
+
+  it('has every label key in en-US.json', () => {
+    const entries = [...SHORTCUTS, ...Object.values(SHORTCUT_GROUP_LABELS)]
+    for (const entry of entries) {
+      expect(enUS[entry.labelKey], entry.labelKey).toBeTruthy()
+    }
   })
 
   it('groups entries in order and hides those the user may not use', () => {

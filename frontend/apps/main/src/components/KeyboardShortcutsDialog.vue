@@ -69,27 +69,23 @@ defineProps({
 })
 defineEmits(['update:open'])
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const userStore = useUserStore()
 
 const isMac = isMacPlatform()
 
-// New keys carry a fallback: the running backend can serve an older catalog.
-const tf = (key, fallback) => (te(key) ? t(key) : fallback)
-const thenLabel = computed(() => tf('shortcuts.then', 'then'))
-const orLabel = computed(() => tf('shortcuts.or', 'or'))
-const introLabel = computed(() =>
-  tf('shortcuts.helpIntro', "Single-key shortcuts work when you're not typing.")
-)
+const thenLabel = computed(() => t('shortcuts.then'))
+const orLabel = computed(() => t('shortcuts.or'))
+const introLabel = computed(() => t('shortcuts.helpIntro'))
 
 // Everything listed here comes from the shortcut registry, the same one the key handler reads.
 const groups = computed(() =>
   groupedShortcuts((permission) => userStore.can(permission)).map(({ group, items }) => ({
     id: group,
-    title: shortcutLabel(SHORTCUT_GROUP_LABELS[group], t, te),
+    title: shortcutLabel(SHORTCUT_GROUP_LABELS[group], t),
     items: items.map((item) => ({
       id: item.id,
-      label: shortcutLabel(item, t, te),
+      label: shortcutLabel(item, t),
       bindings: item.bindings.map((sequence) => formatBinding(sequence, { isMac }))
     }))
   }))

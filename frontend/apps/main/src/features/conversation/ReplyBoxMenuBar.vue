@@ -123,16 +123,19 @@
       </span>
       <div class="desk-reply-send flex items-center rounded-md">
         <Tooltip v-if="showSendButton">
+          <!-- The trigger is a span: a disabled button fires no hover events. -->
           <TooltipTrigger as-child>
-            <Button
-              class="h-8 max-md:h-11 px-4 rounded-r-none"
-              @click="handleSend"
-              :disabled="!enableSend"
-              :isLoading="isSending"
-              :aria-keyshortcuts="sendAriaKeys"
-            >
-              {{ $t('globals.messages.send') }}
-            </Button>
+            <span class="inline-flex" data-testid="send-tooltip-trigger">
+              <Button
+                class="h-8 max-md:h-11 px-4 rounded-r-none"
+                @click="handleSend"
+                :disabled="!enableSend"
+                :isLoading="isSending"
+                :aria-keyshortcuts="sendAriaKeys"
+              >
+                {{ $t('globals.messages.send') }}
+              </Button>
+            </span>
           </TooltipTrigger>
           <TooltipContent>{{ sendTooltip }}</TooltipContent>
         </Tooltip>
