@@ -336,6 +336,14 @@ Initials are the first letter of the first name and of the last name ("Dana Levi
 ### Buttons, inputs, menus
 Upstream shadcn primitives, recoloured by the desk tokens: primary buttons in Deep Desk Green, 4px radius, sizes as upstream. Focus rings use `ring` (light `hsl(137 45% 46%)`).
 
+### Keyboard shortcuts
+- One registry: `frontend/apps/main/src/features/command/shortcuts.js`. The key handler, the help overlay (`?` or Mod+/) and the palette hints all read it. Never write a key combination anywhere else.
+- Key chips use `.desk-kbd` (mono stack, 11px, 20px high, `border`, `card` surface, `muted` in dark, `muted-foreground` text). Alternatives are joined by a muted "or", sequence steps by a muted "then" (`.desk-kbd-joiner`).
+- Single-key shortcuts never fire while the agent types (inputs, the editor, comboboxes) or over an open dialog or menu.
+- Labels follow the platform: ⌘ ⌥ ⇧ ↵ on a Mac, Ctrl Alt Shift Enter elsewhere (`formatChord`).
+- The keyboard cursor in the conversation list (`j`/`k`) is a 2px `ring` outline with a 2px offset (`.desk-list-row--cursor`); the current conversation keeps its primary wash.
+- To add a shortcut: add a registry entry, an action in `useGlobalShortcuts.js`, and a test.
+
 ## Do's and Don'ts
 
 ### Do:

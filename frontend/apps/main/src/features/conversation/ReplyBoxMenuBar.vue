@@ -112,36 +112,51 @@
         <TooltipContent>{{ $t('replyBox.generateReply') }}</TooltipContent>
       </Tooltip>
     </div>
-    <div class="desk-reply-send ml-auto flex items-center rounded-md">
-      <Button
-        class="h-8 max-md:h-11 px-4 rounded-r-none"
-        @click="handleSend"
-        :disabled="!enableSend"
-        :isLoading="isSending"
+    <div class="ml-auto flex items-center gap-2">
+      <span
         v-if="showSendButton"
+        class="hidden shrink-0 items-center gap-1 md:inline-flex"
+        aria-hidden="true"
+        data-testid="send-shortcut-hint"
       >
-        {{ $t('globals.messages.send') }}
-      </Button>
-      <DropdownMenu v-if="showSendButton">
-        <DropdownMenuTrigger as-child>
-          <Button
-            class="h-8 max-md:h-11 px-2 rounded-l-none border-l border-primary-foreground/30 [&[data-state=open]>svg]:rotate-180"
-            :disabled="!enableSend"
-          >
-            <ChevronDownIcon class="text-primary-foreground transition-transform" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuLabel>{{ $t('replyBox.sendAndSetAs') }}</DropdownMenuLabel>
-          <DropdownMenuItem
-            v-for="status in conversationStore.statusOptionsNoSnooze"
-            :key="status.value"
-            @click="handleSendAndSetStatus(status.label)"
-          >
-            {{ status.label }}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        <kbd v-for="key in sendKeys" :key="key" class="desk-kbd">{{ key }}</kbd>
+      </span>
+      <div class="desk-reply-send flex items-center rounded-md">
+        <Tooltip v-if="showSendButton">
+          <TooltipTrigger as-child>
+            <Button
+              class="h-8 max-md:h-11 px-4 rounded-r-none"
+              @click="handleSend"
+              :disabled="!enableSend"
+              :isLoading="isSending"
+              :aria-keyshortcuts="sendAriaKeys"
+            >
+              {{ $t('globals.messages.send') }}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ sendTooltip }}</TooltipContent>
+        </Tooltip>
+        <DropdownMenu v-if="showSendButton">
+          <DropdownMenuTrigger as-child>
+            <Button
+              class="h-8 max-md:h-11 px-2 rounded-l-none border-l border-primary-foreground/30 [&[data-state=open]>svg]:rotate-180"
+              :disabled="!enableSend"
+            >
+              <ChevronDownIcon class="text-primary-foreground transition-transform" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuLabel>{{ $t('replyBox.sendAndSetAs') }}</DropdownMenuLabel>
+            <DropdownMenuItem
+              v-for="status in conversationStore.statusOptionsNoSnooze"
+              :key="status.value"
+              @click="handleSendAndSetStatus(status.label)"
+            >
+              {{ status.label }}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   </div>
 </template>
@@ -169,6 +184,17 @@ import { useEmitter } from '@main/composables/useEmitter'
 import { EMITTER_EVENTS } from '@main/constants/emitterEvents.js'
 import { WHATSAPP_MEDIA_ACCEPT } from '@main/features/conversation/whatsappMedia'
 import { MACROS_COMMAND, useCommandPalette } from '@main/features/command/useCommandPalette'
+import { formatChord, isMacPlatform } from '@main/features/command/shortcuts'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+const isMac = isMacPlatform()
+// Same chord the editor sends on; see components/editor/editorKeys.js.
+const sendKeys = formatChord('mod+enter', { isMac })
+const sendAriaKeys = isMac ? 'Meta+Enter' : 'Control+Enter'
+const sendTooltip = computed(
+  () => `${t('globals.messages.send')} (${sendKeys.join(isMac ? '' : '+')})`
+)
 
 const EmojiPicker = defineAsyncComponent(async () => {
   const [mod] = await Promise.all([import('vue3-emoji-picker'), import('vue3-emoji-picker/css')])

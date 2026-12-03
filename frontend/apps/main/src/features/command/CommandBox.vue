@@ -71,13 +71,10 @@
             <span v-if="command.hint" class="min-w-0 truncate text-xs text-muted-foreground">
               {{ command.hint }}
             </span>
-            <span class="ml-auto flex shrink-0 items-center gap-1 pl-3">
-              <template v-if="shortcutHint(command.id)">
-                <kbd
-                  v-for="(key, index) in shortcutHint(command.id)"
-                  :key="`${index}-${key}`"
-                  :class="KBD_CLASS"
-                >
+            <span class="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap pl-3">
+              <template v-for="(step, stepIndex) in shortcutHint(command.id)" :key="stepIndex">
+                <span v-if="stepIndex > 0" class="desk-kbd-joiner">{{ thenLabel }}</span>
+                <kbd v-for="(key, index) in step" :key="`${index}-${key}`" class="desk-kbd">
                   {{ key }}
                 </kbd>
               </template>
@@ -95,19 +92,19 @@
       class="desk-command-footer flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 bg-muted/35 px-4 py-2.5"
     >
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Enter</kbd>
+        <kbd class="desk-kbd">Enter</kbd>
         {{ $t('globals.terms.select') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">&uarr;&darr;</kbd>
+        <kbd class="desk-kbd">&uarr;&darr;</kbd>
         {{ $t('command.navigate') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Esc</kbd>
+        <kbd class="desk-kbd">Esc</kbd>
         {{ $t('globals.messages.close') }}
       </span>
       <span v-if="parent" class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Backspace</kbd>
+        <kbd class="desk-kbd">Backspace</kbd>
         {{ $t('globals.messages.back') }}
       </span>
     </div>
@@ -117,8 +114,6 @@
 </template>
 
 <script setup>
-const KBD_CLASS =
-  'desk-command-kbd inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-border/70 bg-card px-1.5 font-mono text-[0.6875rem] font-semibold text-foreground shadow-sm'
 const ASYNC_SEARCH_DEBOUNCE = 250
 
 import { computed, ref, watch } from 'vue'
@@ -152,7 +147,7 @@ import { useBulkCommands } from './providers/useBulkCommands'
 import { useContactCommands } from './providers/useContactCommands'
 import { useEntitySearch, ENTITY_SEARCH_MIN_LENGTH } from './providers/useEntitySearch'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const emitter = useEmitter()
 const palette = useCommandPalette()
 const { open, parent, searchTerm, macroContext, closePalette, setParent } = palette
@@ -160,7 +155,9 @@ const showSnoozeDatePicker = ref(false)
 const highlightedValue = ref('')
 const isMac = isMacPlatform()
 // Hints come from the shortcut registry, keyed by command id.
-const shortcutHint = (commandId) => hintForCommand(commandId, { isMac })?.flat()
+// Steps of key labels: a sequence ('g' then 'i') has two steps.
+const shortcutHint = (commandId) => hintForCommand(commandId, { isMac }) || []
+const thenLabel = computed(() => (te('shortcuts.then') ? t('shortcuts.then') : 'then'))
 
 useGlobalShortcuts()
 

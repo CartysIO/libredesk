@@ -18,7 +18,7 @@ import { useListCursor } from './useListCursor'
 const LIST_ROUTE = /^(inbox|team-inbox|view-inbox)(-conversation)?$/
 // Enter on one of these already does something; the list shortcut must not add to it.
 const ACTIVATABLE =
-  'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"]'
+  'a[href], button, summary, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"]'
 
 const permissionOf = Object.fromEntries(SHORTCUTS.map((shortcut) => [shortcut.id, shortcut.permission]))
 

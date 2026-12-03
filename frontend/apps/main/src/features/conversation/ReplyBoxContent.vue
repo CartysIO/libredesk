@@ -224,7 +224,7 @@
         v-model:htmlContent="htmlContent"
         v-model:textContent="textContent"
         :message-type="messageType"
-        :placeholder="isCramped ? t('globals.terms.typeMessage') : t('editor.hint.full')"
+        :placeholder="isCramped ? t('globals.terms.typeMessage') : editorHint"
         :insertContent="insertContent"
         :autoFocus="false"
         :disabled="isDraftLoading"
@@ -304,6 +304,7 @@ import ReplyBoxAttachmentPreview from '@/features/conversation/message/attachmen
 import MacroActionsPreview from '@/features/conversation/MacroActionsPreview.vue'
 import ReplyBoxMenuBar from '@/features/conversation/ReplyBoxMenuBar.vue'
 import { useI18n } from 'vue-i18n'
+import { formatChord, isMacPlatform } from '@main/features/command/shortcuts'
 import { validateEmail } from '@shared-ui/utils/string'
 import { useMacroStore } from '@main/stores/macro'
 import api from '@main/api'
@@ -442,7 +443,18 @@ const isWhatsAppReply = computed(
 )
 const isCramped = useIsComposerCramped()
 const emitter = useEmitter()
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// Platform key labels: ⌘↵ / ⌘K on a Mac, Ctrl+Enter / Ctrl+K elsewhere.
+const isMac = isMacPlatform()
+const keyLabel = (chord) => formatChord(chord, { isMac }).join(isMac ? '' : '+')
+const editorHint = computed(() => {
+  const keys = { send: keyLabel('mod+enter'), palette: keyLabel('mod+k') }
+  // The running backend can serve a catalog without the new key.
+  return te('editor.hint.fullKeys')
+    ? t('editor.hint.fullKeys', keys)
+    : `Shift + Enter for a new line. ${keys.send} to send. ${keys.palette} for commands.`
+})
 const recipientId = useId()
 const insertContent = ref(null)
 const editorRef = ref(null)
