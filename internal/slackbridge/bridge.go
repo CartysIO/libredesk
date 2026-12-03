@@ -238,7 +238,8 @@ func (m *Manager) SigningSecret() string {
 func (m *Manager) TriggerEvent(event wmodels.WebhookEvent, data any) {
 	switch event {
 	case wmodels.EventMessageCreated, wmodels.EventConversationCreated, wmodels.EventConversationStatusChanged,
-		wmodels.EventConversationAssigned, wmodels.EventConversationUnassigned, wmodels.EventConversationTagsChanged:
+		wmodels.EventConversationAssigned, wmodels.EventConversationUnassigned, wmodels.EventConversationTagsChanged,
+		wmodels.EventConversationContactChanged:
 	default:
 		return
 	}
@@ -384,6 +385,11 @@ func conversationUUIDFromPayload(data any) string {
 		}
 	}
 	return ""
+}
+
+// UpdateRoot refreshes the thread root for one conversation. A missing thread is left alone.
+func (m *Manager) UpdateRoot(ctx context.Context, conversationUUID string) error {
+	return m.updateRoot(ctx, conversationUUID)
 }
 
 // ensureThread returns the conversation's thread and posts its root when it has none.

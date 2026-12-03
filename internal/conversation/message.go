@@ -1201,16 +1201,24 @@ func (m *Manager) ProcessIncomingMessage(in models.IncomingMessage) (models.Mess
 
 	// A contact with no organization joins the organization of its email domain, so a new conversation
 	// is filed under it (Clyr fork). Only a From domain that passed DMARC counts, as From is easy to forge.
+	// An agent or inbox address never receives an organization this way.
 	// A failure is logged by the store and does not stop the message.
-	if m.organizationStore != nil && in.Contact.Email.Valid && in.FromDomainVerified {
+	if m.organizationStore != nil && in.Contact.Email.Valid && in.FromDomainVerified && !m.emailSenderSkipsDomain(in.InboxID, in.Contact.Email.String) {
 		if orgID, _, err := m.organizationStore.AssignByEmailDomain(senderID, in.Contact.Email.String); err == nil && orgID > 0 {
 			m.lo.Info("contact joined organization by email domain", "contact_id", senderID, "organization_id", orgID)
 		}
 	}
 
 	// Match conversation if not already matched by plus-addressing.
+	// Email picks the customer from the thread before the conversation is stored.
 	var isNewConversation bool
-	if conversationID == 0 {
+	if in.Channel == inbox.ChannelEmail {
+		conversationID, conversationUUID, isNewConversation, err = m.routeEmailConversation(in, conversationID)
+		if err != nil {
+			m.lo.Error("error finding or creating conversation for incoming message", "message_source_id", in.SourceID.String, "error", err)
+			return models.Message{}, err
+		}
+	} else if conversationID == 0 {
 		conversationID, conversationUUID, isNewConversation, err = m.findOrCreateConversation(in)
 		if err != nil {
 			m.lo.Error("error finding or creating conversation for incoming message", "message_source_id", in.SourceID.String, "error", err)
