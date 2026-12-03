@@ -238,7 +238,8 @@ func (m *Manager) SigningSecret() string {
 func (m *Manager) TriggerEvent(event wmodels.WebhookEvent, data any) {
 	switch event {
 	case wmodels.EventMessageCreated, wmodels.EventConversationCreated, wmodels.EventConversationStatusChanged,
-		wmodels.EventConversationAssigned, wmodels.EventConversationUnassigned, wmodels.EventConversationTagsChanged:
+		wmodels.EventConversationAssigned, wmodels.EventConversationUnassigned, wmodels.EventConversationTagsChanged,
+		wmodels.EventConversationContactChanged:
 	default:
 		return
 	}
@@ -373,7 +374,7 @@ func (m *Manager) handleLibredesk(ctx context.Context, event wmodels.WebhookEven
 		if uuid == "" {
 			return nil
 		}
-		return m.updateRoot(ctx, uuid)
+		return m.UpdateRoot(ctx, uuid)
 	}
 }
 
@@ -417,8 +418,8 @@ func (m *Manager) ensureThread(ctx context.Context, conv cmodels.Conversation) (
 	return t, fmt.Errorf("slack thread for conversation %d was not saved", conv.ID)
 }
 
-// updateRoot refreshes the thread root after a status, assignee or tag change.
-func (m *Manager) updateRoot(ctx context.Context, conversationUUID string) error {
+// UpdateRoot refreshes the thread root for one conversation. A missing thread is left alone.
+func (m *Manager) UpdateRoot(ctx context.Context, conversationUUID string) error {
 	conv, err := m.convs.GetConversation(0, conversationUUID, "")
 	if err != nil {
 		return err
