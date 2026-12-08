@@ -22,6 +22,8 @@ const (
 
 	// MetaLock is the conversations.meta key that stops automatic reassignment.
 	MetaLock = "contact_assignment_locked"
+	// MetaAgentInitiatedOutbound marks an inbound copy of an agent's outbound email (On customer).
+	MetaAgentInitiatedOutbound = "agent_initiated_outbound"
 	// MetaSlackPending marks a root Slack message that still shows the previous contact.
 	MetaSlackPending = "contact_assignment_slack_pending"
 )

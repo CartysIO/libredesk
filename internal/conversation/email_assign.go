@@ -1,6 +1,7 @@
 package conversation
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/abhinavxd/libredesk/internal/conversation/models"
@@ -35,10 +36,11 @@ func (m *Manager) routeEmailConversation(in models.IncomingMessage, conversation
 }
 
 func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, string, bool, error) {
-	decision, err := emailassign.Evaluate(m.db, in.InboxID, []emailassign.Header{emailassign.ParseHeader(in.Meta)})
+	headers := []emailassign.Header{emailassign.ParseHeader(in.Meta)}
+	decision, dir, err := emailassign.EvaluateWithDirectory(m.db, in.InboxID, headers)
 	if err != nil {
 		m.lo.Error("error choosing email conversation contact", "error", err)
-		decision = emailassign.Decision{ContactID: in.Contact.ID}
+		return 0, "", false, fmt.Errorf("choosing email conversation contact: %w", err)
 	}
 	contactID := decision.ContactID
 	if contactID == 0 {
@@ -49,12 +51,12 @@ func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, strin
 		meta = map[string]any{emailassign.MetaLock: true}
 	}
 	initialStatus := models.StatusOpen
-	if dir, dirErr := emailassign.DirectoryForInbox(m.db, in.InboxID); dirErr == nil {
-		if emailassign.AgentInitiatedToCustomer([]emailassign.Header{emailassign.ParseHeader(in.Meta)}, dir) {
-			initialStatus = models.StatusOnCustomer
+	if emailassign.AgentInitiatedToCustomer(headers, dir) {
+		initialStatus = models.StatusOnCustomer
+		if meta == nil {
+			meta = map[string]any{}
 		}
-	} else {
-		m.lo.Error("error loading support directory for email status", "error", dirErr)
+		meta[emailassign.MetaAgentInitiatedOutbound] = true
 	}
 	id, uuid, err := m.createConversationInOrganization(
 		0,

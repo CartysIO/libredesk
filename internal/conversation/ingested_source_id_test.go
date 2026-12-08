@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/abhinavxd/libredesk/internal/conversation/models"
 	"github.com/abhinavxd/libredesk/internal/dbutil"
 	"github.com/abhinavxd/libredesk/internal/testutil"
 	"github.com/lib/pq"
@@ -26,7 +27,7 @@ func TestMessageExistsAfterConversationDelete(t *testing.T) {
 	if err := db.Get(&contactID, `INSERT INTO users (type, first_name, email) VALUES ('contact', 'Amazon', 'spam@example.com') RETURNING id`); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.insertConversationRow(m.q.InsertConversation, 0, contactID, inboxID, "", time.Now(), "promo", "", false, "Open", []byte("{}"), []byte("{}"), time.Time{}, 0).Scan(&convID, &convUUID); err != nil {
+	if err := m.insertConversationRow(m.q.InsertConversation, 0, contactID, inboxID, "", time.Now(), "promo", "", false, models.StatusOpen, []byte("{}"), []byte("{}"), time.Time{}, 0).Scan(&convID, &convUUID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -70,7 +71,7 @@ func TestRecordIngestedSourceIDsForConversationsBackfillOnDelete(t *testing.T) {
 	if err := db.Get(&contactID, `INSERT INTO users (type, first_name, email) VALUES ('contact', 'A', 'a@example.com') RETURNING id`); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.insertConversationRow(m.q.InsertConversation, 0, contactID, inboxID, "", time.Now(), "t", "", false, "Open", []byte("{}"), []byte("{}"), time.Time{}, 0).Scan(&convID, &convUUID); err != nil {
+	if err := m.insertConversationRow(m.q.InsertConversation, 0, contactID, inboxID, "", time.Now(), "t", "", false, models.StatusOpen, []byte("{}"), []byte("{}"), time.Time{}, 0).Scan(&convID, &convUUID); err != nil {
 		t.Fatal(err)
 	}
 

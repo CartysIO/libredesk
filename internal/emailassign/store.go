@@ -18,19 +18,21 @@ func metaFlag(column, key string) string {
 // Evaluate loads the team, the inbox addresses and the waiting contact, then decides.
 // messages are oldest first and already include the message being ingested.
 func Evaluate(db *sqlx.DB, inboxID int, messages []Header) (Decision, error) {
+	decision, _, err := EvaluateWithDirectory(db, inboxID, messages)
+	return decision, err
+}
+
+// EvaluateWithDirectory is Evaluate and also returns the inbox directory for header rules.
+func EvaluateWithDirectory(db *sqlx.DB, inboxID int, messages []Header) (Decision, Directory, error) {
 	waitingID, err := ensureWaiting(db)
 	if err != nil {
-		return Decision{}, err
+		return Decision{}, Directory{}, err
 	}
-	team, err := teamEmails(db)
+	dir, err := DirectoryForInbox(db, inboxID)
 	if err != nil {
-		return Decision{}, err
+		return Decision{}, Directory{}, err
 	}
-	inbox, err := inboxEmails(db, inboxID)
-	if err != nil {
-		return Decision{}, err
-	}
-	return Decide(messages, lookup(db), Directory{Team: team, Inbox: inbox}, waitingID), nil
+	return Decide(messages, lookup(db), dir, waitingID), dir, nil
 }
 
 // BlocksDomainMatch reports whether email belongs to an agent or to this inbox.

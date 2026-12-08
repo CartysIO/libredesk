@@ -19,6 +19,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/attachment"
 	amodels "github.com/abhinavxd/libredesk/internal/automation/models"
 	"github.com/abhinavxd/libredesk/internal/conversation/models"
+	"github.com/abhinavxd/libredesk/internal/emailassign"
 	"github.com/abhinavxd/libredesk/internal/envelope"
 	"github.com/abhinavxd/libredesk/internal/image"
 	"github.com/abhinavxd/libredesk/internal/inbox"
@@ -1816,13 +1817,16 @@ func (m *Manager) ProcessIncomingMessageHooks(message models.Message, isNewConve
 
 		conversation, err := m.GetConversation(0, conversationUUID, "")
 		if err == nil {
-			// Agent-initiated email threads start on "On customer"; do not stamp waiting_since yet.
-			if conversation.Status.String != models.StatusOnCustomer {
+			if !emailassign.MetaBool(conversation.Meta, emailassign.MetaAgentInitiatedOutbound) {
 				m.StartConversationWaitingSince(conversationUUID, time.Now())
 			}
 			conversation.IncomingTo = recipients.To
-			m.webhookStore.TriggerEvent(wmodels.EventConversationCreated, conversation)
-			m.automation.EvaluateNewConversationRules(conversation)
+			if m.webhookStore != nil {
+				m.webhookStore.TriggerEvent(wmodels.EventConversationCreated, conversation)
+			}
+			if m.automation != nil {
+				m.automation.EvaluateNewConversationRules(conversation)
+			}
 		}
 		return nil
 	}

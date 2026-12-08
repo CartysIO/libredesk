@@ -77,13 +77,13 @@ func TestBackfillAgentInitiatedOnCustomer(t *testing.T) {
 		}
 		return s
 	}
-	if got := statusOf(shouldMove); got != statusOnCustomer {
-		t.Fatalf("agent-initiated status = %q, want %q", got, statusOnCustomer)
+	if got := statusOf(shouldMove); got != statusNameOnCustomer {
+		t.Fatalf("agent-initiated status = %q, want %q", got, statusNameOnCustomer)
 	}
-	if got := statusOf(customerFirst); got != statusOpen {
+	if got := statusOf(customerFirst); got != statusNameOpen {
 		t.Fatalf("customer-initiated status = %q, want Open", got)
 	}
-	if got := statusOf(replied); got != statusOpen {
+	if got := statusOf(replied); got != statusNameOpen {
 		t.Fatalf("replied thread status = %q, want Open", got)
 	}
 }
