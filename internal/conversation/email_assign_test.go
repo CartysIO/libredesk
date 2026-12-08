@@ -9,6 +9,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/emailassign"
 	"github.com/abhinavxd/libredesk/internal/inbox"
 	"github.com/abhinavxd/libredesk/internal/testutil"
+	"github.com/abhinavxd/libredesk/internal/ws"
 	"github.com/volatiletech/null/v9"
 	"github.com/zerodha/logf"
 )
@@ -16,7 +17,7 @@ import (
 func TestCreateEmailConversationAgentInitiated(t *testing.T) {
 	db := testutil.NewDB(t, "create_email_agent_initiated")
 	lo := logf.New(logf.Opts{})
-	m := &Manager{db: db, lo: &lo, i18n: testutil.NewI18n(t)}
+	m := &Manager{db: db, lo: &lo, i18n: testutil.NewI18n(t), wsHub: ws.NewHub(&lo, nil)}
 	if err := dbutil.ScanSQLFile("queries.sql", &m.q, db, efs); err != nil {
 		t.Fatal(err)
 	}
