@@ -1,6 +1,7 @@
 package conversation
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/abhinavxd/libredesk/internal/conversation/models"
@@ -35,10 +36,11 @@ func (m *Manager) routeEmailConversation(in models.IncomingMessage, conversation
 }
 
 func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, string, bool, error) {
-	decision, err := emailassign.Evaluate(m.db, in.InboxID, []emailassign.Header{emailassign.ParseHeader(in.Meta)})
+	headers := []emailassign.Header{emailassign.ParseHeader(in.Meta)}
+	decision, dir, err := emailassign.EvaluateWithDirectory(m.db, in.InboxID, headers)
 	if err != nil {
 		m.lo.Error("error choosing email conversation contact", "error", err)
-		decision = emailassign.Decision{ContactID: in.Contact.ID}
+		return 0, "", false, fmt.Errorf("choosing email conversation contact: %w", err)
 	}
 	contactID := decision.ContactID
 	if contactID == 0 {
@@ -48,7 +50,16 @@ func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, strin
 	if decision.Lock {
 		meta = map[string]any{emailassign.MetaLock: true}
 	}
-	id, uuid, err := m.CreateConversation(
+	initialStatus := models.StatusOpen
+	if emailassign.AgentInitiatedToCustomer(headers, dir) {
+		initialStatus = models.StatusOnCustomer
+		if meta == nil {
+			meta = map[string]any{}
+		}
+		meta[emailassign.MetaAgentInitiatedOutbound] = true
+	}
+	id, uuid, err := m.createConversationInOrganization(
+		0,
 		contactID,
 		in.InboxID,
 		stringutil.HTML2Text(in.Content),
@@ -59,6 +70,7 @@ func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, strin
 		nil,
 		0,
 		0,
+		initialStatus,
 	)
 	if err != nil || id == 0 {
 		return 0, "", false, err

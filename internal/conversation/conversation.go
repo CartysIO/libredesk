@@ -476,6 +476,10 @@ func (c *Manager) CreateConversation(contactID, inboxID int, lastMessage string,
 // CreateConversationInOrganization creates a conversation filed under orgID when the contact belongs to it,
 // else under the contact's default organization (Clyr fork).
 func (c *Manager) CreateConversationInOrganization(orgID, contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject string, appendRefNumToSubject bool, meta, customAttributes map[string]any, maxConversations int, rateLimitWindow time.Duration) (int, string, error) {
+	return c.createConversationInOrganization(orgID, contactID, inboxID, lastMessage, lastMessageAt, subject, appendRefNumToSubject, meta, customAttributes, maxConversations, rateLimitWindow, models.StatusOpen)
+}
+
+func (c *Manager) createConversationInOrganization(orgID, contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject string, appendRefNumToSubject bool, meta, customAttributes map[string]any, maxConversations int, rateLimitWindow time.Duration, status string) (int, string, error) {
 	var (
 		id     int
 		uuid   string
@@ -505,7 +509,7 @@ func (c *Manager) CreateConversationInOrganization(orgID, contactID, inboxID int
 		since = time.Now().Add(-rateLimitWindow)
 	}
 
-	if err := c.insertConversationRow(c.q.InsertConversation, orgID, contactID, inboxID, lastMessage, lastMessageAt, subject, prefix, appendRefNumToSubject, metaJSON, customAttrsJSON, since, maxConversations).Scan(&id, &uuid); err != nil {
+	if err := c.insertConversationRow(c.q.InsertConversation, orgID, contactID, inboxID, lastMessage, lastMessageAt, subject, prefix, appendRefNumToSubject, status, metaJSON, customAttrsJSON, since, maxConversations).Scan(&id, &uuid); err != nil {
 		if err == sql.ErrNoRows {
 			return 0, "", envelope.NewError(envelope.RateLimitError, c.i18n.T("globals.messages.tooManyRequests"), nil)
 		}
@@ -522,8 +526,11 @@ func (c *Manager) CreateConversationInOrganization(orgID, contactID, inboxID int
 
 // insertConversationRow runs insert-conversation through stmt, which is c.q.InsertConversation or its
 // transaction copy. Every insert goes through here, so the query's arguments are listed once (Clyr fork).
-func (c *Manager) insertConversationRow(stmt *sqlx.Stmt, orgID, contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject, prefix string, appendRefNumToSubject bool, metaJSON, customAttrsJSON []byte, since time.Time, maxConversations int) *sqlx.Row {
-	return stmt.QueryRowx(contactID, models.StatusOpen, inboxID, lastMessage, lastMessageAt, subject, prefix, appendRefNumToSubject, metaJSON, customAttrsJSON, since, maxConversations, c.subjectRefFormat, orgID)
+func (c *Manager) insertConversationRow(stmt *sqlx.Stmt, orgID, contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject, prefix string, appendRefNumToSubject bool, status string, metaJSON, customAttrsJSON []byte, since time.Time, maxConversations int) *sqlx.Row {
+	if status == "" {
+		status = models.StatusOpen
+	}
+	return stmt.QueryRowx(contactID, status, inboxID, lastMessage, lastMessageAt, subject, prefix, appendRefNumToSubject, metaJSON, customAttrsJSON, since, maxConversations, c.subjectRefFormat, orgID)
 }
 
 // GetConversation retrieves a conversation by its ID or UUID.

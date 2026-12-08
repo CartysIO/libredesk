@@ -43,7 +43,7 @@ func (m *Manager) CreateProactiveConversation(delivery proactive.Delivery, conta
 	var id int
 	var uuid string
 	now := time.Now()
-	if err := m.insertConversationRow(tx.Stmtx(m.q.InsertConversation), orgID, contactID, delivery.InboxID, reply, now, "", "", false, metaJSON, attrsJSON, now.Add(-window), maxConversations).Scan(&id, &uuid); err != nil {
+	if err := m.insertConversationRow(tx.Stmtx(m.q.InsertConversation), orgID, contactID, delivery.InboxID, reply, now, "", "", false, models.StatusOpen, metaJSON, attrsJSON, now.Add(-window), maxConversations).Scan(&id, &uuid); err != nil {
 		if err == sql.ErrNoRows {
 			return models.Message{}, envelope.NewError(envelope.RateLimitError, m.i18n.T("globals.messages.tooManyRequests"), nil)
 		}
