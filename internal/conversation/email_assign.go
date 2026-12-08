@@ -48,7 +48,16 @@ func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, strin
 	if decision.Lock {
 		meta = map[string]any{emailassign.MetaLock: true}
 	}
-	id, uuid, err := m.CreateConversation(
+	initialStatus := models.StatusOpen
+	if dir, dirErr := emailassign.DirectoryForInbox(m.db, in.InboxID); dirErr == nil {
+		if emailassign.AgentInitiatedToCustomer([]emailassign.Header{emailassign.ParseHeader(in.Meta)}, dir) {
+			initialStatus = models.StatusOnCustomer
+		}
+	} else {
+		m.lo.Error("error loading support directory for email status", "error", dirErr)
+	}
+	id, uuid, err := m.createConversationInOrganization(
+		0,
 		contactID,
 		in.InboxID,
 		stringutil.HTML2Text(in.Content),
@@ -59,6 +68,7 @@ func (m *Manager) createEmailConversation(in models.IncomingMessage) (int, strin
 		nil,
 		0,
 		0,
+		initialStatus,
 	)
 	if err != nil || id == 0 {
 		return 0, "", false, err

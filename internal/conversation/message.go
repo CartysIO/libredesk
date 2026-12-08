@@ -1800,9 +1800,6 @@ func (m *Manager) uploadThumbnailForMedia(media mmodels.Media, content []byte) e
 func (m *Manager) ProcessIncomingMessageHooks(message models.Message, isNewConversation bool) error {
 	conversationUUID := message.ConversationUUID
 
-	// Start waiting since clock, cleared when agent replies.
-	m.StartConversationWaitingSince(conversationUUID, time.Now())
-
 	// Handle new conversation events.
 	if isNewConversation {
 		var recipients struct {
@@ -1819,12 +1816,19 @@ func (m *Manager) ProcessIncomingMessageHooks(message models.Message, isNewConve
 
 		conversation, err := m.GetConversation(0, conversationUUID, "")
 		if err == nil {
+			// Agent-initiated email threads start on "On customer"; do not stamp waiting_since yet.
+			if conversation.Status.String != models.StatusOnCustomer {
+				m.StartConversationWaitingSince(conversationUUID, time.Now())
+			}
 			conversation.IncomingTo = recipients.To
 			m.webhookStore.TriggerEvent(wmodels.EventConversationCreated, conversation)
 			m.automation.EvaluateNewConversationRules(conversation)
 		}
 		return nil
 	}
+
+	// Start waiting since clock, cleared when agent replies.
+	m.StartConversationWaitingSince(conversationUUID, time.Now())
 
 	// Snapshot before reopening so previous_* filters see the pre-reopen state.
 	var previousValues map[string]string
