@@ -45,9 +45,14 @@ export default defineConfig(({ mode, command }) => {
     server: {
       cors: { origin: "*" },
       // Allow access to parent dir so shared-ui imports work in dev, plus the
-      // public stylesheet the article editor shares with the rendered page.
+      // public stylesheet the article editor shares with the rendered page, plus
+      // the English catalog main.js reads in dev.
       fs: {
-        allow: [path.resolve(__dirname), path.resolve(__dirname, '../static/public/static')],
+        allow: [
+          path.resolve(__dirname),
+          path.resolve(__dirname, '../static/public/static'),
+          path.resolve(__dirname, '../i18n/en-US.json')
+        ],
       },
       port: isWidget ? widgetPort : mainPort,
       proxy: {

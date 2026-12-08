@@ -63,7 +63,6 @@ export function useAccountCommands() {
         label: t('navigation.keyboardShortcuts'),
         section: SECTIONS.ACCOUNT,
         icon: Keyboard,
-        shortcut: ['Ctrl', '/'],
         run: shortcutsDialog.show
       },
       {

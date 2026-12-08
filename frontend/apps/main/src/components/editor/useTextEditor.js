@@ -1,6 +1,7 @@
 import { ref, watch, onUnmounted } from 'vue'
 import { useEditor } from '@tiptap/vue-3'
 import { useInlineImageUpload } from '@main/composables/useInlineImageUpload'
+import { editorKeyAction } from './editorKeys'
 
 export function useTextEditor({
   extensions,
@@ -64,17 +65,13 @@ export function useTextEditor({
           event.stopPropagation()
           return false
         }
-        if (event.ctrlKey && event.key === 'Enter') {
+        const action = editorKeyAction(event)
+        // Cmd+Enter (Mac) or Ctrl+Enter sends. Plain Enter and Shift+Enter never do.
+        if (action === 'send') {
           onSend()
           return true
         }
-        if (
-          onToggleMessageType &&
-          (event.ctrlKey || event.metaKey) &&
-          !event.shiftKey &&
-          !event.altKey &&
-          event.key.toLowerCase() === 'p'
-        ) {
+        if (onToggleMessageType && action === 'toggleType') {
           event.preventDefault()
           onToggleMessageType()
           return true

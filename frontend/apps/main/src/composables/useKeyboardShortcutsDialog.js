@@ -6,5 +6,11 @@ export function useKeyboardShortcutsDialog() {
   const show = () => {
     open.value = true
   }
-  return { open, show }
+  const hide = () => {
+    open.value = false
+  }
+  const toggle = () => {
+    open.value = !open.value
+  }
+  return { open, show, hide, toggle }
 }

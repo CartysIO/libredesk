@@ -1,6 +1,10 @@
 <template>
   <!-- Set fixed width only when not in fullscreen. -->
-  <div class="flex flex-col h-full" :class="{ 'max-h-[600px]': !isFullscreen }">
+  <div
+    class="flex flex-col h-full"
+    :class="{ 'max-h-[600px]': !isFullscreen }"
+    @keydown="handleRootKeydown"
+  >
     <!-- Message type + window controls -->
     <div
       class="flex shrink-0 items-center justify-between gap-2"
@@ -220,7 +224,7 @@
         v-model:htmlContent="htmlContent"
         v-model:textContent="textContent"
         :message-type="messageType"
-        :placeholder="isCramped ? t('globals.terms.typeMessage') : t('editor.hint.full')"
+        :placeholder="isCramped ? t('globals.terms.typeMessage') : editorHint"
         :insertContent="insertContent"
         :autoFocus="false"
         :disabled="isDraftLoading"
@@ -230,7 +234,7 @@
         :getSuggestions="getSuggestions"
         :getConversationSuggestions="getConversationSuggestions"
         @aiGenerationChange="emit('aiGenerationChange', $event)"
-        @send="handleSend"
+        @send="handleKeyboardSend"
         @mentionsChanged="handleMentionsChanged"
         @filesDropped="handleFilesDropped"
         @toggleMessageType="toggleMessageType"
@@ -300,9 +304,11 @@ import ReplyBoxAttachmentPreview from '@/features/conversation/message/attachmen
 import MacroActionsPreview from '@/features/conversation/MacroActionsPreview.vue'
 import ReplyBoxMenuBar from '@/features/conversation/ReplyBoxMenuBar.vue'
 import { useI18n } from 'vue-i18n'
+import { formatChord, isMacPlatform, readUiState } from '@main/features/command/shortcuts'
 import { validateEmail } from '@shared-ui/utils/string'
 import { useMacroStore } from '@main/stores/macro'
 import api from '@main/api'
+import { isSendChord, shouldLeaveEditorOnEscape } from '@main/components/editor/editorKeys'
 import {
   createLatestConversationSuggestionFetcher,
   getConversationSuggestions as fetchConversationSuggestions
@@ -438,6 +444,13 @@ const isWhatsAppReply = computed(
 const isCramped = useIsComposerCramped()
 const emitter = useEmitter()
 const { t } = useI18n()
+
+// Platform key labels: ⌘↵ / ⌘K on a Mac, Ctrl+Enter / Ctrl+K elsewhere.
+const isMac = isMacPlatform()
+const keyLabel = (chord) => formatChord(chord, { isMac }).join(isMac ? '' : '+')
+const editorHint = computed(() =>
+  t('editor.hint.fullKeys', { send: keyLabel('mod+enter'), palette: keyLabel('mod+k') })
+)
 const recipientId = useId()
 const insertContent = ref(null)
 const editorRef = ref(null)
@@ -562,6 +575,34 @@ const validateBeforeSend = async () => {
  */
 const handleSend = async () => {
   if (!(await validateBeforeSend())) return
+  emit('send')
+}
+
+/**
+ * Cmd+Enter / Ctrl+Enter sends from any field of the reply box (To, CC, BCC, subject).
+ * The editor handles the chord itself, so its events are skipped here.
+ * Esc in the editor blurs it (single-key shortcuts work again) unless a popup or dialog used it.
+ * An Esc that closed a mention/reference popup never gets here: the popup stops its propagation.
+ */
+const handleRootKeydown = (event) => {
+  if (shouldLeaveEditorOnEscape(event, readUiState(event))) {
+    event.target.closest('.ProseMirror').blur()
+    return
+  }
+  if (event.defaultPrevented || !isSendChord(event)) return
+  if (event.target?.closest?.('.ProseMirror')) return
+  event.preventDefault()
+  handleKeyboardSend()
+}
+
+/**
+ * Send from the keyboard. Same rules as the Send button: nothing goes out while a send is in
+ * flight, or when the button would be disabled (empty reply, upload in progress, draft loading).
+ */
+const handleKeyboardSend = async () => {
+  if (props.isSending) return
+  if (!(await validateBeforeSend())) return
+  if (!enableSend.value) return
   emit('send')
 }
 

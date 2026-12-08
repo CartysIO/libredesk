@@ -4,6 +4,7 @@ import { useUserStore } from '@main/stores/user'
 import { permissions as perms } from '@main/constants/permissions'
 import api from '@main/api'
 import { SECTIONS } from '../sections'
+import { normalizeConversationTerm } from '../searchTerm'
 
 export const ENTITY_SEARCH_MIN_LENGTH = 3
 
@@ -31,7 +32,11 @@ export function useEntitySearch() {
   }
 
   const searchConversations = async (term) => {
-    const response = await api.searchConversations({ query: term, page_size: RESULT_LIMIT })
+    // "#101" means reference number 101; the API only matches the bare number.
+    const query = normalizeConversationTerm(term)
+    // The API rejects shorter terms.
+    if (query.length < ENTITY_SEARCH_MIN_LENGTH) return []
+    const response = await api.searchConversations({ query, page_size: RESULT_LIMIT })
     return (response.data.data?.results || []).map((conversation) => ({
       id: `search.conversation.${conversation.uuid}`,
       label: conversation.subject || `#${conversation.reference_number}`,

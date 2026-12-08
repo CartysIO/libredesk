@@ -59,6 +59,7 @@ import {
   AlertDialogTitle
 } from '@shared-ui/components/ui/alert-dialog'
 import MobileDrawerNav from './MobileDrawerNav.vue'
+import SidebarPaletteTrigger from './SidebarPaletteTrigger.vue'
 import MobileDrawerFooter from './MobileDrawerFooter.vue'
 import SidebarCountBadge from './SidebarCountBadge.vue'
 import { filterNavItems } from '@main/utils/nav-permissions'
@@ -356,6 +357,7 @@ onMounted(() => {
           <MobileDrawerNav />
           <SidebarGroup>
             <SidebarMenu>
+              <SidebarPaletteTrigger />
               <SidebarMenuItem>
                 <SidebarMenuButton
                   :tooltip="t('conversation.newConversation')"
