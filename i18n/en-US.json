@@ -1862,6 +1862,7 @@
   "sharedView.editSharedView": "Edit shared view",
   "sharedView.new": "New shared view",
   "shortcuts.helpIntro": "Single-key shortcuts work when you're not typing.",
+  "shortcuts.leaveReplyBox": "Leave reply box",
   "shortcuts.minimizeReplyBox": "Minimize reply box",
   "shortcuts.nextConversation": "Next conversation",
   "shortcuts.openCommandBar": "Open command bar",

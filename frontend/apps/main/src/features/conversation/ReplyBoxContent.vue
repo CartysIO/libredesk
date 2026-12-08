@@ -304,11 +304,11 @@ import ReplyBoxAttachmentPreview from '@/features/conversation/message/attachmen
 import MacroActionsPreview from '@/features/conversation/MacroActionsPreview.vue'
 import ReplyBoxMenuBar from '@/features/conversation/ReplyBoxMenuBar.vue'
 import { useI18n } from 'vue-i18n'
-import { formatChord, isMacPlatform } from '@main/features/command/shortcuts'
+import { formatChord, isMacPlatform, readUiState } from '@main/features/command/shortcuts'
 import { validateEmail } from '@shared-ui/utils/string'
 import { useMacroStore } from '@main/stores/macro'
 import api from '@main/api'
-import { isSendChord } from '@main/components/editor/editorKeys'
+import { isSendChord, shouldLeaveEditorOnEscape } from '@main/components/editor/editorKeys'
 import {
   createLatestConversationSuggestionFetcher,
   getConversationSuggestions as fetchConversationSuggestions
@@ -581,8 +581,14 @@ const handleSend = async () => {
 /**
  * Cmd+Enter / Ctrl+Enter sends from any field of the reply box (To, CC, BCC, subject).
  * The editor handles the chord itself, so its events are skipped here.
+ * Esc in the editor blurs it (single-key shortcuts work again) unless a popup or dialog used it.
+ * An Esc that closed a mention/reference popup never gets here: the popup stops its propagation.
  */
 const handleRootKeydown = (event) => {
+  if (shouldLeaveEditorOnEscape(event, readUiState(event))) {
+    event.target.closest('.ProseMirror').blur()
+    return
+  }
   if (event.defaultPrevented || !isSendChord(event)) return
   if (event.target?.closest?.('.ProseMirror')) return
   event.preventDefault()

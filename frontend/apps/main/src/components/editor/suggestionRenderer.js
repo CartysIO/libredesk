@@ -32,6 +32,8 @@ export function createSuggestionRenderer(ListComponent) {
       if (dismissed) return false
       if (props.event.key === 'Escape') {
         dismissed = true
+        // This Esc only closes the popup: the reply box must not also leave the editor on it.
+        props.event.stopPropagation()
         if (popup) popup.style.display = 'none'
         return true
       }

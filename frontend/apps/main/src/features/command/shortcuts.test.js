@@ -137,6 +137,21 @@ describe('createSequenceMatcher', () => {
     expect(matcher.feed('mod+k', 0).match.id).toBe('palette')
   })
 
+  it('moves Alt+J down and Alt+K up, like j and k', () => {
+    const matcher = createSequenceMatcher()
+    expect(matcher.feed('alt+j', 0).match.id).toBe('list.next')
+    expect(matcher.feed('j', 0).match.id).toBe('list.next')
+    expect(matcher.feed('alt+k', 0).match.id).toBe('list.previous')
+    expect(matcher.feed('k', 0).match.id).toBe('list.previous')
+  })
+
+  it('leaves Esc to the reply box: listed in help, not matched on the window', () => {
+    const leave = SHORTCUTS.find((s) => s.id === 'composer.leave')
+    expect(leave.bindings).toEqual([['escape']])
+    expect(leave.displayOnly).toBe(true)
+    expect(createSequenceMatcher().feed('escape', 0).match).toBeNull()
+  })
+
   it('matches g then i, and reports the prefix as pending', () => {
     const matcher = createSequenceMatcher()
     expect(matcher.feed('g', 0)).toEqual({ match: null, pending: true })

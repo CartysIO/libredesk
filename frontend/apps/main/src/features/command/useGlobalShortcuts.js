@@ -84,7 +84,7 @@ export function useGlobalShortcuts() {
   }
 
   // j/k: with a conversation open they open its neighbour; otherwise they move the row cursor.
-  // Alt+J / Alt+K keep their older meaning (only step between open conversations).
+  // Alt+J / Alt+K only step between open conversations (down / up, like j / k).
   const stepList = (step) => (chord) => {
     if (chordKind(chord) === 'alt') return stepConversation(step)()
     if (!listActive()) return false

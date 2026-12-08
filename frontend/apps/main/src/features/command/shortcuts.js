@@ -120,18 +120,18 @@ export const SHORTCUTS = [
     commandId: 'goto.profile'
   },
 
-  // Conversation list. Alt+J is "previous" and Alt+K is "next": they predate j/k and stay.
+  // Conversation list. Alt+J / Alt+K go the same way as j / k (down / up).
   {
     id: 'list.next',
     group: 'list',
     labelKey: 'shortcuts.nextConversation',
-    bindings: [['j'], ['alt+k']]
+    bindings: [['j'], ['alt+j']]
   },
   {
     id: 'list.previous',
     group: 'list',
     labelKey: 'shortcuts.previousConversation',
-    bindings: [['k'], ['alt+j']]
+    bindings: [['k'], ['alt+k']]
   },
   {
     id: 'list.open',
@@ -249,6 +249,13 @@ export const SHORTCUTS = [
     group: 'composer',
     labelKey: 'shortcuts.toggleReplyType',
     bindings: [['mod+p']],
+    displayOnly: true
+  },
+  {
+    id: 'composer.leave',
+    group: 'composer',
+    labelKey: 'shortcuts.leaveReplyBox',
+    bindings: [['escape']],
     displayOnly: true
   },
   {
