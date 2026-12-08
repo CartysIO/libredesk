@@ -25,13 +25,16 @@ func TestCreateEmailConversationAgentInitiated(t *testing.T) {
 	if err := db.Get(&inboxID, `INSERT INTO inboxes (name, channel, "from") VALUES ('Mail', $1, 'support@clyr.io') RETURNING id`, inbox.ChannelEmail); err != nil {
 		t.Fatal(err)
 	}
-	db.MustExec(`INSERT INTO inbox_email_addresses (inbox_id, email) VALUES ($1, 'support@clyr.io')`, inboxID)
+	db.MustExec(`INSERT INTO inbox_email_addresses (inbox_id, email, kind, verification_status) VALUES ($1, 'support@clyr.io', 'primary', 'verified')`, inboxID)
 	db.MustExec(`INSERT INTO users (type, first_name, email) VALUES ('agent', 'Omer', 'omer@clyr.io')`)
-	var customerID int
-	if err := db.Get(&customerID, `INSERT INTO users (type, first_name, email, organization_id) VALUES ('contact', 'Karel', 'karel@customer.com', 1) RETURNING id`); err != nil {
+	var orgID int
+	if err := db.Get(&orgID, `INSERT INTO organizations (name, external_id) VALUES ('Acme', 'team_acme_test') RETURNING id`); err != nil {
 		t.Fatal(err)
 	}
-	db.MustExec(`INSERT INTO organizations (id, name) VALUES (1, 'Acme') ON CONFLICT (id) DO NOTHING`)
+	var customerID int
+	if err := db.Get(&customerID, `INSERT INTO users (type, first_name, email, organization_id) VALUES ('contact', 'Karel', 'karel@customer.com', $1) RETURNING id`, orgID); err != nil {
+		t.Fatal(err)
+	}
 	_ = customerID
 
 	meta, _ := json.Marshal(map[string]any{

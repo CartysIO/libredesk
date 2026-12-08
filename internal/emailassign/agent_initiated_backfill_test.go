@@ -23,17 +23,17 @@ func TestBackfillAgentInitiatedOnCustomer(t *testing.T) {
 	if err := db.Get(&inboxID, `INSERT INTO inboxes (name, channel, "from") VALUES ('Mail', $1, 'Support <support@clyr.io>') RETURNING id`, inbox.ChannelEmail); err != nil {
 		t.Fatal(err)
 	}
-	db.MustExec(`INSERT INTO inbox_email_addresses (inbox_id, email) VALUES ($1, 'support@clyr.io')`, inboxID)
+	db.MustExec(`INSERT INTO inbox_email_addresses (inbox_id, email, kind, verification_status) VALUES ($1, 'support@clyr.io', 'primary', 'verified')`, inboxID)
 
+	orgID := insertOrg(t, db, "Acme", "team_acme")
 	var agentID, customerID int
 	if err := db.Get(&agentID, `INSERT INTO users (type, first_name, email) VALUES ('agent', 'Omer', 'omer@clyr.io') RETURNING id`); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Get(&customerID, `INSERT INTO users (type, first_name, email, organization_id) VALUES ('contact', 'Karel', 'karel@customer.com', 1) RETURNING id`); err != nil {
+	if err := db.Get(&customerID, `INSERT INTO users (type, first_name, email, organization_id) VALUES ('contact', 'Karel', 'karel@customer.com', $1) RETURNING id`, orgID); err != nil {
 		t.Fatal(err)
 	}
 	_ = agentID
-	db.MustExec(`INSERT INTO organizations (id, name) VALUES (1, 'Acme') ON CONFLICT (id) DO NOTHING`)
 
 	agentMeta, _ := json.Marshal(map[string]any{"from": []string{"omer@clyr.io"}, "to": []string{"karel@customer.com", "support@clyr.io"}})
 	customerMeta, _ := json.Marshal(map[string]any{"from": "karel@customer.com", "to": []string{"support@clyr.io"}})
