@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import {
   AtSign,
   BookUser,
+  Building2,
   CircleUser,
   Eye,
   Inbox,
@@ -119,6 +120,14 @@ export function useNavigationCommands() {
       icon: BookUser,
       permission: permissions.CONTACTS_READ_ALL,
       run: goTo({ name: 'contacts' })
+    },
+    {
+      id: 'goto.organizations',
+      label: t('globals.terms.organization', 2),
+      section: SECTIONS.GOTO,
+      icon: Building2,
+      permission: permissions.CONTACTS_READ,
+      run: goTo({ name: 'organizations' })
     },
     ...reportCommands(),
     ...adminCommands(),

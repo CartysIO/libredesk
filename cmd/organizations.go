@@ -375,6 +375,10 @@ func handleSetConversationOrganization(r *fastglue.Request) error {
 	if err := app.organization.SetConversationOrganization(uuid, req.OrganizationID); err != nil {
 		return sendErrorEnvelope(r, err)
 	}
+	// A hand change locks the email assignment so a later message does not move it.
+	if err := app.conversation.LockEmailContactAssignment(uuid); err != nil {
+		app.lo.Error("error locking conversation contact assignment", "uuid", uuid, "error", err)
+	}
 	update := map[string]any{"organization_id": nil, "organization_name": nil, "organization_external_id": nil}
 	if req.OrganizationID.Valid {
 		if org, err := app.organization.Get(req.OrganizationID.Int); err == nil {

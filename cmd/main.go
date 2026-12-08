@@ -43,6 +43,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/conversation"
 	"github.com/abhinavxd/libredesk/internal/conversation/priority"
 	"github.com/abhinavxd/libredesk/internal/conversation/status"
+	"github.com/abhinavxd/libredesk/internal/emailassign"
 	"github.com/abhinavxd/libredesk/internal/helpcenter"
 	"github.com/abhinavxd/libredesk/internal/importer"
 	"github.com/abhinavxd/libredesk/internal/inbox"
@@ -235,6 +236,11 @@ func main() {
 		os.Exit(0)
 	}
 
+	if ko.Bool("pylon-sync") {
+		runPylonSync(ctx, db, fs, settings)
+		os.Exit(0)
+	}
+
 	if ko.Bool("pylon-sla-reconcile") {
 		runPylonSLAReconcile()
 		os.Exit(0)
@@ -332,6 +338,7 @@ func main() {
 	go webhook.Run(ctx)
 	if slackBridge != nil {
 		go slackBridge.Run(ctx)
+		go emailassign.RefreshSlackRoots(ctx, db, slackBridge)
 	}
 	go notifier.Run(ctx)
 	go sla.Run(ctx, slaEvaluationInterval)

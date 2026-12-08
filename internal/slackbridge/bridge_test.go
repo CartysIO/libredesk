@@ -505,6 +505,23 @@ func TestLibredeskNoteAndStatusChange(t *testing.T) {
 	}
 }
 
+func TestContactChangeUpdatesSlackRoot(t *testing.T) {
+	h := newHarness(t)
+	h.contactMessage(t, "help")
+	h.drain(t)
+
+	h.convs.conv.Contact.FirstName = "Karel"
+	h.convs.conv.Contact.Email = null.StringFrom("karelw@freedominvestmentgroupinc.com")
+	h.convs.conv.Contact.OrganizationName = null.StringFrom("Freedom Investment Group")
+	h.m.TriggerEvent(wmodels.EventConversationContactChanged, map[string]any{"conversation_uuid": h.convs.conv.UUID})
+	h.drain(t)
+
+	upd := h.slack.byMethod("chat.update")
+	if len(upd) != 1 || !strings.Contains(upd[0].form.Get("text"), "Karel") || !strings.Contains(upd[0].form.Get("text"), "Freedom Investment Group") {
+		t.Fatalf("root update %v", upd)
+	}
+}
+
 func TestURLVerification(t *testing.T) {
 	h := newHarness(t)
 	got, err := h.m.HandleSlackEvent([]byte(`{"type":"url_verification","challenge":"abc123"}`))

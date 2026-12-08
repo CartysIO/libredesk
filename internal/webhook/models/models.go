@@ -29,11 +29,12 @@ type WebhookEvent string
 
 const (
 	// Conversation events
-	EventConversationCreated       WebhookEvent = "conversation.created"
-	EventConversationStatusChanged WebhookEvent = "conversation.status_changed"
-	EventConversationTagsChanged   WebhookEvent = "conversation.tags_changed"
-	EventConversationAssigned      WebhookEvent = "conversation.assigned"
-	EventConversationUnassigned    WebhookEvent = "conversation.unassigned"
+	EventConversationCreated        WebhookEvent = "conversation.created"
+	EventConversationStatusChanged  WebhookEvent = "conversation.status_changed"
+	EventConversationTagsChanged    WebhookEvent = "conversation.tags_changed"
+	EventConversationAssigned       WebhookEvent = "conversation.assigned"
+	EventConversationUnassigned     WebhookEvent = "conversation.unassigned"
+	EventConversationContactChanged WebhookEvent = "conversation.contact_changed"
 
 	// Message events
 	EventMessageCreated WebhookEvent = "message.created"

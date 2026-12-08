@@ -71,15 +71,20 @@
             <span v-if="command.hint" class="min-w-0 truncate text-xs text-muted-foreground">
               {{ command.hint }}
             </span>
-            <span class="ml-auto flex shrink-0 items-center gap-1 pl-3">
-              <template v-if="command.shortcut">
-                <kbd v-for="key in command.shortcut" :key="key" :class="KBD_CLASS">
-                  {{ KEY_LABELS[key] || key }}
+            <span class="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap pl-3">
+              <template v-for="(step, stepIndex) in shortcutHint(command.id)" :key="stepIndex">
+                <span v-if="stepIndex > 0" class="desk-kbd-joiner">{{ thenLabel }}</span>
+                <kbd v-for="(key, index) in step" :key="`${index}-${key}`" class="desk-kbd">
+                  {{ key }}
                 </kbd>
               </template>
+              <!-- Always rendered, so the key hints of every row end in one column. -->
               <ChevronRight
-                v-if="command.group || command.navigateTo"
-                class="!h-4 !w-4 text-muted-foreground"
+                :class="[
+                  '!h-4 !w-4 text-muted-foreground',
+                  { invisible: !(command.group || command.navigateTo) }
+                ]"
+                aria-hidden="true"
               />
             </span>
           </CommandItem>
@@ -91,19 +96,19 @@
       class="desk-command-footer flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 bg-muted/35 px-4 py-2.5"
     >
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Enter</kbd>
+        <kbd v-for="key in selectKeys" :key="key" class="desk-kbd">{{ key }}</kbd>
         {{ $t('globals.terms.select') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">&uarr;&darr;</kbd>
+        <kbd class="desk-kbd">&uarr;&darr;</kbd>
         {{ $t('command.navigate') }}
       </span>
       <span class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Esc</kbd>
+        <kbd v-for="key in closeKeys" :key="key" class="desk-kbd">{{ key }}</kbd>
         {{ $t('globals.messages.close') }}
       </span>
       <span v-if="parent" class="flex items-center gap-1 text-xs text-muted-foreground">
-        <kbd :class="KBD_CLASS">Backspace</kbd>
+        <kbd class="desk-kbd">Backspace</kbd>
         {{ $t('globals.messages.back') }}
       </span>
     </div>
@@ -113,8 +118,6 @@
 </template>
 
 <script setup>
-const KBD_CLASS =
-  'desk-command-kbd inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-border/70 bg-card px-1.5 font-mono text-[0.6875rem] font-semibold text-foreground shadow-sm'
 const ASYNC_SEARCH_DEBOUNCE = 250
 
 import { computed, ref, watch } from 'vue'
@@ -138,6 +141,7 @@ import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { useCommandRegistry, commandMatches } from './useCommandRegistry'
 import { useGlobalShortcuts } from './useGlobalShortcuts'
 import { SECTION_ORDER, SECTION_LABEL_KEYS, SECTION_LABEL_PLURAL } from './sections'
+import { formatChord, hintForCommand, isMacPlatform } from './shortcuts'
 import { useNavigationCommands } from './providers/useNavigationCommands'
 import { useCreateCommands } from './providers/useCreateCommands'
 import { useAccountCommands } from './providers/useAccountCommands'
@@ -153,8 +157,14 @@ const palette = useCommandPalette()
 const { open, parent, searchTerm, macroContext, closePalette, setParent } = palette
 const showSnoozeDatePicker = ref(false)
 const highlightedValue = ref('')
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
-const KEY_LABELS = isMac ? { Ctrl: '⌘', Alt: '⌥' } : {}
+const isMac = isMacPlatform()
+// Footer chips use the same key labels as the rows (↵ on a Mac).
+const selectKeys = formatChord('enter', { isMac })
+const closeKeys = formatChord('escape', { isMac })
+// Hints come from the shortcut registry, keyed by command id.
+// Steps of key labels: a sequence ('g' then 'i') has two steps.
+const shortcutHint = (commandId) => hintForCommand(commandId, { isMac }) || []
+const thenLabel = computed(() => t('shortcuts.then'))
 
 useGlobalShortcuts()
 

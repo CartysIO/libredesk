@@ -78,7 +78,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       icon: CalendarClock,
       permission: perms.CONVERSATIONS_UPDATE_STATUS,
       group: true,
-      shortcut: ['Alt', 'Z'],
       placeholder: t('command.snoozeFor')
     },
     ...SNOOZE_PRESETS.map(({ minutes, unitKey, count }) => ({
@@ -108,7 +107,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
         section,
         icon: CheckCircle2,
         permission: perms.CONVERSATIONS_UPDATE_STATUS,
-        shortcut: ['Alt', 'E'],
         run: () => conversationStore.updateStatus(conv.uuid, CONVERSATION_DEFAULT_STATUSES.RESOLVED)
       })
     }
@@ -120,7 +118,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
         section,
         icon: RotateCcw,
         permission: perms.CONVERSATIONS_UPDATE_STATUS,
-        shortcut: ['Alt', 'O'],
         run: () => conversationStore.updateStatus(conv.uuid, CONVERSATION_DEFAULT_STATUSES.OPEN)
       })
     }
@@ -157,8 +154,7 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       section,
       icon: Flag,
       permission: perms.CONVERSATIONS_UPDATE_PRIORITY,
-      group: true,
-      shortcut: ['Alt', 'P']
+      group: true
     },
     ...conversationStore.priorityOptions
       .filter((priority) => priority.label !== conv.priority)
@@ -201,7 +197,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       icon: UserPlus,
       permission: perms.CONVERSATIONS_UPDATE_USER_ASSIGNEE,
       group: true,
-      shortcut: ['Alt', 'A'],
       placeholder: t('command.searchAgents'),
       search: async (term) =>
         (await usersStore.searchUsers(term))
@@ -332,7 +327,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       section,
       icon: MessageSquare,
       permission: perms.MESSAGES_WRITE,
-      shortcut: ['Alt', 'R'],
       run: () => emitter.emit(EMITTER_EVENTS.REPLY_BOX_SET_TYPE, 'reply')
     },
     {
@@ -342,7 +336,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       section,
       icon: StickyNote,
       permission: perms.MESSAGES_WRITE_PRIVATE,
-      shortcut: ['Alt', 'N'],
       run: () => emitter.emit(EMITTER_EVENTS.REPLY_BOX_SET_TYPE, 'private_note')
     },
     {
@@ -368,7 +361,6 @@ export function useConversationCommands({ openSnoozeDatePicker }) {
       keywords: [t('globals.terms.macro')],
       section,
       icon: Zap,
-      shortcut: ['Ctrl', 'M'],
       navigateTo: MACROS_COMMAND
     },
     {

@@ -1635,6 +1635,17 @@ html[data-app='desk'] .desk-list-row[aria-current='page'] {
   box-shadow: var(--desk-shadow-md);
 }
 
+// Keyboard cursor (j/k): an outline, so it reads apart from the current row (primary wash) and hover.
+html[data-app='desk'] .desk-list-row.desk-list-row--cursor {
+  outline: 2px solid hsl(var(--ring) / 0.55);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+html[data-app='desk'].dark .desk-list-row.desk-list-row--cursor {
+  outline-color: hsl(var(--ring) / 0.8);
+}
+
 html[data-app='desk'] .desk-conversation-header {
   background: linear-gradient(
     90deg,
@@ -2041,6 +2052,11 @@ html[data-app='desk'] .desk-command-dialog {
   }
 }
 
+// The shortcut help is an overlay like the palette: same lift, visible in dark too.
+html[data-app='desk'] .desk-shortcuts-dialog {
+  box-shadow: var(--desk-shadow-lg);
+}
+
 html[data-app='desk'] .desk-command-palette {
   [cmdk-input-wrapper] {
     height: 3.5rem;
@@ -2066,7 +2082,10 @@ html[data-app='desk'] .desk-command-palette {
     padding-block: 0.5rem;
   }
 
-  [cmdk-group-heading] {
+  // Micro label. The reka-ui group label has no cmdk attribute: it is the
+  // first child of the group and not an option.
+  [cmdk-group-heading],
+  [role='group'] > :first-child:not([role='option']) {
     padding: 0.5rem 0.75rem 0.375rem;
     font-family: var(--desk-font-display);
     font-size: var(--desk-type-2xs);
@@ -2095,6 +2114,49 @@ html[data-app='desk'] .desk-command-palette {
 
 html[data-app='desk'] .desk-command-footer {
   font-family: var(--desk-font);
+}
+
+// ─── Keyboard hint chips (palette, shortcut help, send hint, sidebar trigger) ───
+
+html[data-app='desk'] .desk-kbd {
+  display: inline-flex;
+  height: 1.25rem;
+  min-width: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  padding-inline: 0.3125rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+  color: hsl(var(--muted-foreground));
+  box-shadow: inset 0 -1px 0 hsl(var(--border) / 0.7);
+}
+
+html[data-app='desk'].dark .desk-kbd {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground) / 0.82);
+}
+
+html[data-app='desk'] .desk-kbd-joiner {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: hsl(var(--muted-foreground));
+}
+
+// The Cmd+K trigger in the inbox sidebar: reads as a quiet input.
+html[data-app='desk'] .desk-palette-trigger {
+  border: 1px solid hsl(var(--border) / 0.8);
+  background: hsl(var(--background) / 0.7);
+  color: hsl(var(--muted-foreground));
+  font-weight: 400;
 }
 
 // ─── Toasts (vue-sonner) ───
