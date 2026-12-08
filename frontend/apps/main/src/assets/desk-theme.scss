@@ -202,13 +202,16 @@ html[data-app='desk'] .desk-message-list {
   --desk-thread-private: color-mix(in srgb, hsl(var(--private)) 55%, var(--desk-thread-surface));
   --desk-thread-private-accent: hsl(var(--warning) / 0.65);
   --desk-thread-private-ink: color-mix(in srgb, hsl(var(--warning)) 62%, hsl(var(--foreground)));
-  // Roles. Customer = ink (the other party): a neutral leading bar, an inverted avatar and a
-  // "Customer" tag. Ours = the primary wash; the AI assistant adds an "AI" tag and a squared avatar.
-  --desk-thread-customer-accent: hsl(var(--foreground) / 0.62);
+  // Roles. Customer = ink (the other party): a neutral grey surface (no hue), a 4px ink bar on the
+  // leading edge, an inverted avatar and a solid ink "Customer" pill. Ours = the primary wash; the AI
+  // assistant adds an "AI" tag and a squared avatar.
+  --desk-thread-customer: color-mix(in srgb, hsl(var(--foreground)) 6%, var(--desk-thread-surface));
+  --desk-thread-customer-border: hsl(var(--foreground) / 0.16);
+  --desk-thread-customer-accent: hsl(var(--foreground) / 0.86);
   --desk-thread-customer-avatar: color-mix(in srgb, hsl(var(--foreground)) 84%, var(--desk-thread-surface));
   --desk-thread-customer-avatar-ink: hsl(var(--background));
-  --desk-thread-customer-tag: hsl(var(--foreground) / 0.09);
-  --desk-thread-customer-tag-ink: hsl(var(--foreground) / 0.78);
+  --desk-thread-customer-tag: var(--desk-thread-customer-avatar);
+  --desk-thread-customer-tag-ink: hsl(var(--background));
   --desk-thread-ours-ink: color-mix(in srgb, hsl(var(--primary)) 70%, hsl(var(--foreground)));
   --desk-thread-ours-tag: color-mix(in srgb, hsl(var(--primary)) 14%, var(--desk-thread-surface));
   --desk-thread-measure: 47.5rem;
@@ -239,9 +242,10 @@ html[data-app='desk'].dark .desk-message-list {
   --desk-thread-ours-soft: color-mix(in srgb, var(--desk-thread-ours) 50%, var(--desk-thread-surface));
   --desk-thread-private: color-mix(in srgb, hsl(var(--private)) 70%, var(--desk-thread-surface));
   --desk-thread-private-accent: hsl(var(--warning) / 0.55);
-  --desk-thread-customer-accent: hsl(var(--foreground) / 0.7);
-  --desk-thread-customer-tag: hsl(var(--foreground) / 0.14);
-  --desk-thread-customer-tag-ink: hsl(var(--foreground) / 0.88);
+  // Dark: a grey lift above the agent's navy wash; the bar and pill step back from pure white.
+  --desk-thread-customer: color-mix(in srgb, hsl(var(--foreground)) 11%, var(--desk-thread-surface));
+  --desk-thread-customer-border: hsl(var(--foreground) / 0.2);
+  --desk-thread-customer-accent: hsl(var(--foreground) / 0.78);
   --desk-thread-ours-ink: color-mix(in srgb, hsl(var(--primary)) 45%, hsl(var(--foreground)));
   --desk-thread-ours-tag: color-mix(in srgb, hsl(var(--primary)) 30%, var(--desk-thread-surface));
 }
@@ -453,10 +457,12 @@ html[data-app='desk'] .message-bubble.message-bubble--thread {
       var(--desk-shadow-sm);
   }
 
-  // Customer: the neutral surface with an ink bar on its leading edge (the note's bar, in ink).
+  // Customer: a neutral grey card with a 4px ink bar on its leading edge (the note's bar, in ink).
   &.message-bubble--role-customer {
+    --desk-bubble-bg: var(--desk-thread-customer);
+    border-color: var(--desk-thread-customer-border);
     box-shadow:
-      inset 3px 0 0 var(--desk-thread-customer-accent),
+      inset 4px 0 0 var(--desk-thread-customer-accent),
       var(--desk-shadow-sm);
   }
 
@@ -535,6 +541,13 @@ html[data-app='desk'] .desk-thread-header__name {
 
 html[data-app='desk'] .desk-thread-header__title {
   line-height: 1.125rem;
+}
+
+// Customer names out-weigh agent names (700 vs 600), in the email header and the chat sender line.
+html[data-app='desk'] .desk-message--role-customer .desk-thread-header__name,
+html[data-app='desk'] .desk-message--role-customer .desk-message-sender :is(a, p) {
+  font-weight: var(--desk-weight-bold);
+  color: hsl(var(--foreground));
 }
 
 html[data-app='desk'] .desk-thread-header__sub {
@@ -677,9 +690,11 @@ html[data-app='desk'] .desk-role-tag {
   letter-spacing: 0.01em;
   white-space: nowrap;
 
+  // Solid ink pill with background-coloured text: the boldest mark in the row.
   &.desk-role-tag--customer {
     background: var(--desk-thread-customer-tag);
     color: var(--desk-thread-customer-tag-ink);
+    font-weight: var(--desk-weight-semibold);
   }
 
   &.desk-role-tag--ai {
@@ -785,16 +800,25 @@ html[data-app='desk'] .desk-fold-row {
     --desk-avatar-ink: color-mix(in srgb, hsl(var(--primary)) 70%, hsl(var(--foreground)));
   }
 
-  // Customer row: the open card's ink bar and inverted avatar.
+  // Customer row: the open card's grey surface, ink bar and inverted avatar.
   &.desk-fold-row--role-customer {
     --desk-avatar-bg: var(--desk-thread-customer-avatar);
     --desk-avatar-ink: var(--desk-thread-customer-avatar-ink);
-    box-shadow: inset 3px 0 0 var(--desk-thread-customer-accent);
+    background: var(--desk-thread-customer);
+    box-shadow: inset 4px 0 0 var(--desk-thread-customer-accent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--desk-thread-customer) 94%, hsl(var(--foreground)));
+    }
 
     &:focus-visible {
       box-shadow:
-        inset 3px 0 0 var(--desk-thread-customer-accent),
+        inset 4px 0 0 var(--desk-thread-customer-accent),
         inset 0 0 0 2px hsl(var(--ring) / 0.5);
+    }
+
+    .desk-fold-row__name {
+      font-weight: var(--desk-weight-bold);
     }
   }
 
@@ -956,11 +980,13 @@ html[data-app='desk'] .message-bubble.message-bubble--chat {
     border-color: var(--desk-thread-ours-border);
   }
 
-  // Customer: card surface with the ink bar on its leading edge.
+  // Customer: the neutral grey card with the 4px ink bar on its leading edge.
   &.message-bubble--role-customer {
-    padding-left: 0.875rem;
+    --desk-bubble-bg: var(--desk-thread-customer);
+    padding-left: 1rem;
+    border-color: var(--desk-thread-customer-border);
     box-shadow:
-      inset 3px 0 0 var(--desk-thread-customer-accent),
+      inset 4px 0 0 var(--desk-thread-customer-accent),
       var(--desk-shadow-sm);
   }
 
