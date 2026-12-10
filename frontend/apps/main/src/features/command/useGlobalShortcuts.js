@@ -12,7 +12,21 @@ import { permissions as perms } from '@main/constants/permissions'
 import { CONVERSATION_DEFAULT_STATUSES, MACRO_CONTEXT } from '@main/constants/conversation'
 import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { SNOOZE_COMMAND } from './providers/useConversationCommands'
-import { SHORTCUTS, chordKind, createKeydownHandler, shortcutAllowed } from './shortcuts'
+import { useConversationBoardStore } from '@main/stores/conversationBoard'
+import { adjacentBoardCard } from '@main/utils/conversationBoard'
+import { adjacentConversation } from '@main/utils/conversationListNav'
+import {
+  conversationListRowElement,
+  scrollBoardCard,
+  scrollConversationListRow
+} from '@main/utils/conversationInboxScroll'
+import {
+  SHORTCUTS,
+  chordKind,
+  createKeydownHandler,
+  listStepRequiresOpenConversation,
+  shortcutAllowed
+} from './shortcuts'
 import { useListCursor } from './useListCursor'
 
 const LIST_ROUTE = /^(inbox|team-inbox|view-inbox)(-conversation)?$/
@@ -34,13 +48,23 @@ export function useGlobalShortcuts() {
   const shortcutsDialog = useKeyboardShortcutsDialog()
   const { canBulkAct } = useBulkActionPermissions()
   const { isBoard } = useBoardMode()
+  const boardStore = useConversationBoardStore()
   const { navigateToInbox } = useInboxNavigation()
   const { cursorUuid, setCursor } = useListCursor()
 
   const conversationOpen = () => conversationStore.isConversationOpen && conversationStore.current
   const onConversationRoute = () => String(route.name).endsWith('-conversation')
+  const inboxRoute = () => LIST_ROUTE.test(String(route.name))
   // j/k and the row cursor: inbox, team and view lists, not the board and not search.
-  const listActive = () => LIST_ROUTE.test(String(route.name)) && !isBoard.value
+  const listActive = () => inboxRoute() && !isBoard.value
+
+  const scrollListRowIntoView = (uuid) => {
+    nextTick(() => scrollConversationListRow(uuid))
+  }
+
+  const scrollBoardCardIntoView = (uuid) => {
+    nextTick(() => scrollBoardCard(uuid))
+  }
 
   const openMacros = () => {
     const inNewConversation = palette.macroContext.value === MACRO_CONTEXT.NEW_CONVERSATION
@@ -55,22 +79,32 @@ export function useGlobalShortcuts() {
     return true
   }
 
-  const stepConversation = (step) => () => {
+  const stepListConversation = (step) => () => {
     if (!conversationOpen() || !onConversationRoute()) return false
-    const list = conversationStore.conversationsList
-    const index = list.findIndex((c) => c.uuid === route.params.uuid)
-    if (index === -1) return false
-    const next = list[index + step]
+    const uuid = String(route.params.uuid || '')
+    const next = adjacentConversation(conversationStore.conversationsList, uuid, step)
     if (!next) return false
     setCursor(next.uuid)
     router.push({ name: route.name, params: { ...route.params, uuid: next.uuid } })
+    scrollListRowIntoView(next.uuid)
     return true
   }
 
-  const rowElement = (uuid) =>
-    [...document.querySelectorAll('[data-conversation-uuid]')].find(
-      (el) => el.dataset.conversationUuid === uuid
-    )
+  const stepBoardConversation = (step) => () => {
+    if (!conversationOpen() || !onConversationRoute() || !isBoard.value) return false
+    const uuid = String(route.params.uuid || '')
+    const next = adjacentBoardCard(boardStore.columns, uuid, step)
+    if (!next) return false
+    setCursor(next.uuid)
+    router.replace({ name: route.name, params: { ...route.params, uuid: next.uuid } })
+    scrollBoardCardIntoView(next.uuid)
+    return true
+  }
+
+  const stepOpenConversation = (step) => () => {
+    if (!conversationOpen() || !onConversationRoute() || !inboxRoute()) return false
+    return isBoard.value ? stepBoardConversation(step)() : stepListConversation(step)()
+  }
 
   const moveCursor = (step) => {
     const list = conversationStore.conversationsList
@@ -79,16 +113,21 @@ export function useGlobalShortcuts() {
     const nextIndex = index === -1 ? 0 : Math.min(list.length - 1, Math.max(0, index + step))
     const uuid = list[nextIndex].uuid
     setCursor(uuid)
-    nextTick(() => rowElement(uuid)?.scrollIntoView?.({ block: 'nearest' }))
+    scrollListRowIntoView(uuid)
     return true
   }
 
-  // j/k: with a conversation open they open its neighbour; otherwise they move the row cursor.
-  // Alt+J / Alt+K only step between open conversations (down / up, like j / k).
+  // j/k/arrows: with a conversation open they open its neighbour; otherwise j/k move the row cursor.
+  // Alt and arrow bindings only step between open conversations. On the board, column order matches the drawer chevrons.
   const stepList = (step) => (chord) => {
-    if (chordKind(chord) === 'alt') return stepConversation(step)()
+    if (listStepRequiresOpenConversation(chord)) return stepOpenConversation(step)()
+    if (chordKind(chord) === 'alt') return stepOpenConversation(step)()
+    if (isBoard.value) {
+      if (conversationOpen() && onConversationRoute()) return stepOpenConversation(step)()
+      return false
+    }
     if (!listActive()) return false
-    if (conversationOpen() && onConversationRoute()) return stepConversation(step)()
+    if (conversationOpen() && onConversationRoute()) return stepOpenConversation(step)()
     return moveCursor(step)
   }
 
@@ -98,7 +137,7 @@ export function useGlobalShortcuts() {
   const openCursorRow = (chord, event) => {
     if (!listActive() || conversationOpen() || !cursorInList()) return false
     if (chord === 'enter' && event?.target?.closest?.(ACTIVATABLE)) return false
-    const row = rowElement(cursorUuid.value)
+    const row = conversationListRowElement(cursorUuid.value)
     if (!row) return false
     // The row is a router-link: a click opens it on the right route for this list.
     row.click()

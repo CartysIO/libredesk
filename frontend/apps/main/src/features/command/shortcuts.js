@@ -120,18 +120,18 @@ export const SHORTCUTS = [
     commandId: 'goto.profile'
   },
 
-  // Conversation list. Alt+J / Alt+K go the same way as j / k (down / up).
+  // Conversation list. Alt+J / Alt+K go the same way as j / k (down / up). Arrow keys match k / j.
   {
     id: 'list.next',
     group: 'list',
     labelKey: 'shortcuts.nextConversation',
-    bindings: [['j'], ['alt+j']]
+    bindings: [['j'], ['alt+j'], ['arrowdown']]
   },
   {
     id: 'list.previous',
     group: 'list',
     labelKey: 'shortcuts.previousConversation',
-    bindings: [['k'], ['alt+k']]
+    bindings: [['k'], ['alt+k'], ['arrowup']]
   },
   {
     id: 'list.open',
@@ -359,6 +359,19 @@ export function chordKind(chord) {
   return 'plain'
 }
 
+const LIST_STEP_SHORTCUT_IDS = ['list.next', 'list.previous']
+
+/** Alt and arrow bindings for list step; plain j/k can also move the row cursor when no conversation is open. */
+export const openConversationListStepChords = new Set(
+  LIST_STEP_SHORTCUT_IDS.flatMap(
+    (id) => SHORTCUTS.find((shortcut) => shortcut.id === id)?.bindings.flat() ?? []
+  ).filter((chord) => chordKind(chord) === 'alt' || String(chord).startsWith('arrow'))
+)
+
+export function listStepRequiresOpenConversation(chord) {
+  return openConversationListStepChords.has(chord)
+}
+
 const NON_TYPING_INPUT_TYPES = new Set([
   'checkbox',
   'radio',
@@ -497,8 +510,26 @@ export const isMacPlatform = () =>
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 
 const KEY_LABELS = {
-  mac: { mod: '⌘', alt: '⌥', shift: '⇧', enter: '↵', space: 'Space', escape: 'Esc' },
-  other: { mod: 'Ctrl', alt: 'Alt', shift: 'Shift', enter: 'Enter', space: 'Space', escape: 'Esc' }
+  mac: {
+    mod: '⌘',
+    alt: '⌥',
+    shift: '⇧',
+    enter: '↵',
+    space: 'Space',
+    escape: 'Esc',
+    arrowup: '↑',
+    arrowdown: '↓'
+  },
+  other: {
+    mod: 'Ctrl',
+    alt: 'Alt',
+    shift: 'Shift',
+    enter: 'Enter',
+    space: 'Space',
+    escape: 'Esc',
+    arrowup: '↑',
+    arrowdown: '↓'
+  }
 }
 
 /** 'mod+k' -> ['⌘', 'K'] on a Mac, ['Ctrl', 'K'] elsewhere. */
