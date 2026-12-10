@@ -12,6 +12,9 @@ import { permissions as perms } from '@main/constants/permissions'
 import { CONVERSATION_DEFAULT_STATUSES, MACRO_CONTEXT } from '@main/constants/conversation'
 import { MACROS_COMMAND, useCommandPalette } from './useCommandPalette'
 import { SNOOZE_COMMAND } from './providers/useConversationCommands'
+import { useConversationBoardStore } from '@main/stores/conversationBoard'
+import { adjacentBoardCard } from '@main/utils/conversationBoard'
+import { adjacentConversation } from '@main/utils/conversationListNav'
 import { SHORTCUTS, chordKind, createKeydownHandler, shortcutAllowed } from './shortcuts'
 import { useListCursor } from './useListCursor'
 
@@ -34,13 +37,26 @@ export function useGlobalShortcuts() {
   const shortcutsDialog = useKeyboardShortcutsDialog()
   const { canBulkAct } = useBulkActionPermissions()
   const { isBoard } = useBoardMode()
+  const boardStore = useConversationBoardStore()
   const { navigateToInbox } = useInboxNavigation()
   const { cursorUuid, setCursor } = useListCursor()
 
   const conversationOpen = () => conversationStore.isConversationOpen && conversationStore.current
   const onConversationRoute = () => String(route.name).endsWith('-conversation')
+  const inboxRoute = () => LIST_ROUTE.test(String(route.name))
   // j/k and the row cursor: inbox, team and view lists, not the board and not search.
-  const listActive = () => LIST_ROUTE.test(String(route.name)) && !isBoard.value
+  const listActive = () => inboxRoute() && !isBoard.value
+
+  const scrollListRowIntoView = (uuid) => {
+    nextTick(() => rowElement(uuid)?.scrollIntoView?.({ block: 'nearest' }))
+  }
+
+  const scrollBoardCardIntoView = (uuid) => {
+    nextTick(() => {
+      const card = document.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`)
+      card?.scrollIntoView?.({ block: 'nearest' })
+    })
+  }
 
   const openMacros = () => {
     const inNewConversation = palette.macroContext.value === MACRO_CONTEXT.NEW_CONVERSATION
@@ -55,16 +71,31 @@ export function useGlobalShortcuts() {
     return true
   }
 
-  const stepConversation = (step) => () => {
+  const stepListConversation = (step) => () => {
     if (!conversationOpen() || !onConversationRoute()) return false
-    const list = conversationStore.conversationsList
-    const index = list.findIndex((c) => c.uuid === route.params.uuid)
-    if (index === -1) return false
-    const next = list[index + step]
+    const uuid = String(route.params.uuid || '')
+    const next = adjacentConversation(conversationStore.conversationsList, uuid, step)
     if (!next) return false
     setCursor(next.uuid)
     router.push({ name: route.name, params: { ...route.params, uuid: next.uuid } })
+    scrollListRowIntoView(next.uuid)
     return true
+  }
+
+  const stepBoardConversation = (step) => () => {
+    if (!conversationOpen() || !onConversationRoute() || !isBoard.value) return false
+    const uuid = String(route.params.uuid || '')
+    const next = adjacentBoardCard(boardStore.columns, uuid, step)
+    if (!next) return false
+    setCursor(next.uuid)
+    router.replace({ name: route.name, params: { ...route.params, uuid: next.uuid } })
+    scrollBoardCardIntoView(next.uuid)
+    return true
+  }
+
+  const stepOpenConversation = (step) => () => {
+    if (!conversationOpen() || !onConversationRoute() || !inboxRoute()) return false
+    return isBoard.value ? stepBoardConversation(step)() : stepListConversation(step)()
   }
 
   const rowElement = (uuid) =>
@@ -83,12 +114,19 @@ export function useGlobalShortcuts() {
     return true
   }
 
-  // j/k: with a conversation open they open its neighbour; otherwise they move the row cursor.
-  // Alt+J / Alt+K only step between open conversations (down / up, like j / k).
+  const isArrowChord = (chord) => chord === 'arrowup' || chord === 'arrowdown'
+
+  // j/k/arrows: with a conversation open they open its neighbour; otherwise j/k move the row cursor.
+  // Arrow keys only step between open conversations. On the board, column order matches the drawer chevrons.
   const stepList = (step) => (chord) => {
-    if (chordKind(chord) === 'alt') return stepConversation(step)()
+    if (isArrowChord(chord)) return stepOpenConversation(step)()
+    if (chordKind(chord) === 'alt') return stepOpenConversation(step)()
+    if (isBoard.value) {
+      if (conversationOpen() && onConversationRoute()) return stepOpenConversation(step)()
+      return false
+    }
     if (!listActive()) return false
-    if (conversationOpen() && onConversationRoute()) return stepConversation(step)()
+    if (conversationOpen() && onConversationRoute()) return stepOpenConversation(step)()
     return moveCursor(step)
   }
 

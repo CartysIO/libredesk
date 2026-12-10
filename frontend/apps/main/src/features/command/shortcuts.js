@@ -120,18 +120,18 @@ export const SHORTCUTS = [
     commandId: 'goto.profile'
   },
 
-  // Conversation list. Alt+J / Alt+K go the same way as j / k (down / up).
+  // Conversation list. Alt+J / Alt+K go the same way as j / k (down / up). Arrow keys match k / j.
   {
     id: 'list.next',
     group: 'list',
     labelKey: 'shortcuts.nextConversation',
-    bindings: [['j'], ['alt+j']]
+    bindings: [['j'], ['alt+j'], ['arrowdown']]
   },
   {
     id: 'list.previous',
     group: 'list',
     labelKey: 'shortcuts.previousConversation',
-    bindings: [['k'], ['alt+k']]
+    bindings: [['k'], ['alt+k'], ['arrowup']]
   },
   {
     id: 'list.open',
@@ -497,8 +497,26 @@ export const isMacPlatform = () =>
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 
 const KEY_LABELS = {
-  mac: { mod: '⌘', alt: '⌥', shift: '⇧', enter: '↵', space: 'Space', escape: 'Esc' },
-  other: { mod: 'Ctrl', alt: 'Alt', shift: 'Shift', enter: 'Enter', space: 'Space', escape: 'Esc' }
+  mac: {
+    mod: '⌘',
+    alt: '⌥',
+    shift: '⇧',
+    enter: '↵',
+    space: 'Space',
+    escape: 'Esc',
+    arrowup: '↑',
+    arrowdown: '↓'
+  },
+  other: {
+    mod: 'Ctrl',
+    alt: 'Alt',
+    shift: 'Shift',
+    enter: 'Enter',
+    space: 'Space',
+    escape: 'Esc',
+    arrowup: '↑',
+    arrowdown: '↓'
+  }
 }
 
 /** 'mod+k' -> ['⌘', 'K'] on a Mac, ['Ctrl', 'K'] elsewhere. */

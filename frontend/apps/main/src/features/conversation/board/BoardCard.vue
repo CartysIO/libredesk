@@ -7,7 +7,7 @@
     class="board-card group rounded-md border border-border bg-card text-card-foreground px-3 py-2.5 cursor-pointer select-none transition-colors duration-150 hover:border-input hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     :class="{
       'opacity-50': isDragging,
-      'board-card--active border-input bg-accent/40': active,
+      'board-card--active': active,
       'border-primary/30 bg-primary/5': isItemSelected && !active
     }"
     :aria-current="active ? 'true' : undefined"

@@ -1514,7 +1514,8 @@ html[data-app='desk'] .board-card {
 }
 
 html[data-app='desk'] .board-card--active {
-  border-color: hsl(var(--primary) / 0.4);
+  border-color: hsl(var(--primary) / 0.35);
+  background: hsl(var(--primary) / 0.06);
   box-shadow: var(--desk-shadow-md);
 }
 

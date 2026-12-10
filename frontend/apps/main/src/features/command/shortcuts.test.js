@@ -22,7 +22,8 @@ import {
 } from '@main/features/command/shortcuts'
 
 const key = (init) => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
-const CHORD = /^(mod\+)?(alt\+)?(shift\+)?([a-z0-9]|[/?]|enter|space|escape)$/
+const CHORD =
+  /^(mod\+)?(alt\+)?(shift\+)?([a-z0-9]|[/?]|enter|space|escape|arrowup|arrowdown)$/
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -94,6 +95,8 @@ describe('eventToChord', () => {
     expect(eventToChord(key({ key: 'J', code: 'KeyJ' }))).toBe('j')
     expect(eventToChord(key({ key: 'A', code: 'KeyA', shiftKey: true }))).toBe('shift+a')
     expect(eventToChord(key({ key: 'Enter', code: 'Enter' }))).toBe('enter')
+    expect(eventToChord(key({ key: 'ArrowUp', code: 'ArrowUp' }))).toBe('arrowup')
+    expect(eventToChord(key({ key: 'ArrowDown', code: 'ArrowDown' }))).toBe('arrowdown')
   })
 
   it('matches a shifted symbol by its key', () => {
@@ -143,6 +146,8 @@ describe('createSequenceMatcher', () => {
     expect(matcher.feed('j', 0).match.id).toBe('list.next')
     expect(matcher.feed('alt+k', 0).match.id).toBe('list.previous')
     expect(matcher.feed('k', 0).match.id).toBe('list.previous')
+    expect(matcher.feed('arrowdown', 0).match.id).toBe('list.next')
+    expect(matcher.feed('arrowup', 0).match.id).toBe('list.previous')
   })
 
   it('leaves Esc to the reply box: listed in help, not matched on the window', () => {
@@ -312,6 +317,24 @@ describe('createKeydownHandler', () => {
     stop()
   })
 
+  it('prevents default for arrow keys when the list action applies', () => {
+    const actions = {
+      'list.next': vi.fn(() => true),
+      'list.previous': vi.fn(() => true)
+    }
+    const handler = createKeydownHandler({ actions })
+    window.addEventListener('keydown', handler)
+    const down = key({ key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(down)
+    expect(actions['list.next']).toHaveBeenCalledWith('arrowdown', down)
+    expect(down.defaultPrevented).toBe(true)
+    const up = key({ key: 'ArrowUp', code: 'ArrowUp', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(up)
+    expect(actions['list.previous']).toHaveBeenCalledWith('arrowup', up)
+    expect(up.defaultPrevented).toBe(true)
+    window.removeEventListener('keydown', handler)
+  })
+
   it('runs a go-to sequence and swallows the prefix', () => {
     const { actions, press, stop } = setup()
     const prefix = press(document.body, { key: 'g', code: 'KeyG' })
@@ -378,6 +401,8 @@ describe('formatting', () => {
     expect(formatChord('mod+enter', { isMac: false })).toEqual(['Ctrl', 'Enter'])
     expect(formatChord('?', { isMac: false })).toEqual(['?'])
     expect(formatChord('mod+/', { isMac: false })).toEqual(['Ctrl', '/'])
+    expect(formatChord('arrowup', { isMac: true })).toEqual(['↑'])
+    expect(formatChord('arrowdown', { isMac: false })).toEqual(['↓'])
   })
 
   it('formats a sequence as steps', () => {
