@@ -11,6 +11,8 @@ import {
   createKeydownHandler,
   createSequenceMatcher,
   eventToChord,
+  listStepRequiresOpenConversation,
+  openConversationListStepChords,
   formatBinding,
   formatChord,
   groupedShortcuts,
@@ -229,6 +231,19 @@ describe('isTypingTarget', () => {
   })
 })
 
+describe('listStepRequiresOpenConversation', () => {
+  it('is derived from list.next and list.previous bindings in the registry', () => {
+    expect(openConversationListStepChords).toEqual(
+      new Set(['alt+j', 'arrowdown', 'alt+k', 'arrowup'])
+    )
+    expect(listStepRequiresOpenConversation('arrowdown')).toBe(true)
+    expect(listStepRequiresOpenConversation('arrowup')).toBe(true)
+    expect(listStepRequiresOpenConversation('alt+j')).toBe(true)
+    expect(listStepRequiresOpenConversation('j')).toBe(false)
+    expect(listStepRequiresOpenConversation('k')).toBe(false)
+  })
+})
+
 describe('chord guards', () => {
   it('classifies chords', () => {
     expect(chordKind('mod+k')).toBe('mod')
@@ -332,6 +347,22 @@ describe('createKeydownHandler', () => {
     document.body.dispatchEvent(up)
     expect(actions['list.previous']).toHaveBeenCalledWith('arrowup', up)
     expect(up.defaultPrevented).toBe(true)
+    window.removeEventListener('keydown', handler)
+  })
+
+  it('does not prevent default for arrow keys when the list action does not apply', () => {
+    const actions = {
+      'list.next': vi.fn(() => false),
+      'list.previous': vi.fn(() => false)
+    }
+    const handler = createKeydownHandler({ actions })
+    window.addEventListener('keydown', handler)
+    const down = key({ key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(false)
+    const up = key({ key: 'ArrowUp', code: 'ArrowUp', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(up)
+    expect(up.defaultPrevented).toBe(false)
     window.removeEventListener('keydown', handler)
   })
 

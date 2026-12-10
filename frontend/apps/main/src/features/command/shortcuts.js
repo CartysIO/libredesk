@@ -359,6 +359,19 @@ export function chordKind(chord) {
   return 'plain'
 }
 
+const LIST_STEP_SHORTCUT_IDS = ['list.next', 'list.previous']
+
+/** Alt and arrow bindings for list step; plain j/k can also move the row cursor when no conversation is open. */
+export const openConversationListStepChords = new Set(
+  LIST_STEP_SHORTCUT_IDS.flatMap(
+    (id) => SHORTCUTS.find((shortcut) => shortcut.id === id)?.bindings.flat() ?? []
+  ).filter((chord) => chordKind(chord) === 'alt' || String(chord).startsWith('arrow'))
+)
+
+export function listStepRequiresOpenConversation(chord) {
+  return openConversationListStepChords.has(chord)
+}
+
 const NON_TYPING_INPUT_TYPES = new Set([
   'checkbox',
   'radio',
