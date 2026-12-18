@@ -1,9 +1,15 @@
 package slackbridge
 
 import (
+	"fmt"
 	"html"
 	"regexp"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/abhinavxd/libredesk/internal/attachment"
+	cmodels "github.com/abhinavxd/libredesk/internal/conversation/models"
+	"github.com/abhinavxd/libredesk/internal/stringutil"
 )
 
 var (
@@ -111,4 +117,58 @@ func quote(text string) string {
 		return ""
 	}
 	return "> " + strings.ReplaceAll(text, "\n", "\n> ")
+}
+
+const rootBodyMaxRunes = 1500
+
+// bridgedRootSlackTS is a synthetic slack_ts for slack_messages: the opener lives on the thread
+// root, not as a chat.postMessage reply, so there is no real Slack ts for that Libredesk message.
+func bridgedRootSlackTS(threadTS string, messageID int) string {
+	return fmt.Sprintf("%s#root-%d", threadTS, messageID)
+}
+
+func plainTextFromMessage(msg cmodels.Message) string {
+	text := msg.TextContent
+	if msg.ContentType == cmodels.ContentTypeHTML {
+		if t := stringutil.HTML2TextNoQuotes(msg.Content); t != "" {
+			text = t
+		}
+	}
+	return strings.TrimSpace(text)
+}
+
+func truncateRootBody(text string) (string, bool) {
+	if utf8.RuneCountInString(text) <= rootBodyMaxRunes {
+		return text, false
+	}
+	runes := []rune(text)
+	return string(runes[:rootBodyMaxRunes]), true
+}
+
+func appendAttachments(b *strings.Builder, attachments attachment.Attachments, rootURL string) {
+	for _, a := range attachments {
+		if a.Disposition == attachment.DispositionInline {
+			continue
+		}
+		link := a.URL
+		if strings.HasPrefix(link, "/") {
+			link = strings.TrimRight(rootURL, "/") + link
+		}
+		if link == "" {
+			fmt.Fprintf(b, "\n:paperclip: %s", escapeMrkdwn(a.Name))
+			continue
+		}
+		fmt.Fprintf(b, "\n:paperclip: <%s|%s>", link, escapeMrkdwn(a.Name))
+	}
+}
+
+func appendRootPreview(b *strings.Builder, msg cmodels.Message, rootURL string) {
+	text, truncated := truncateRootBody(plainTextFromMessage(msg))
+	if q := quote(escapeMrkdwn(text)); q != "" {
+		b.WriteString("\n" + q)
+		if truncated {
+			b.WriteString("\n_…(message truncated)_")
+		}
+	}
+	appendAttachments(b, msg.Attachments, rootURL)
 }
