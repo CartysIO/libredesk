@@ -5,6 +5,7 @@ import (
 	"embed"
 	"errors"
 
+	cmodels "github.com/abhinavxd/libredesk/internal/conversation/models"
 	"github.com/abhinavxd/libredesk/internal/dbutil"
 	"github.com/jmoiron/sqlx"
 )
@@ -27,6 +28,9 @@ type queries struct {
 	SetSlackMessageMessageID   *sqlx.Stmt `query:"set-slack-message-message-id"`
 	InsertOutgoingSlackMessage *sqlx.Stmt `query:"insert-outgoing-slack-message"`
 	MessageIsBridged           *sqlx.Stmt `query:"message-is-bridged"`
+	FirstIncomingContactMsgID  *sqlx.Stmt `query:"first-incoming-contact-message-id"`
+	GetFirstIncomingContactMsg *sqlx.Stmt `query:"get-first-incoming-contact-message-by-conversation-id"`
+	InsertRootBridgedMessage   *sqlx.Stmt `query:"insert-root-bridged-message"`
 }
 
 // thread links a conversation to its Slack thread.
@@ -98,4 +102,27 @@ func (s *store) isBridged(messageID int) (bool, error) {
 	var ok bool
 	err := s.q.MessageIsBridged.Get(&ok, messageID)
 	return ok, err
+}
+
+func (s *store) firstIncomingContactMessageID(conversationID int) (int, bool, error) {
+	var id int
+	err := s.q.FirstIncomingContactMsgID.Get(&id, conversationID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, nil
+	}
+	return id, err == nil, err
+}
+
+func (s *store) insertRootBridged(channelID, threadTS string, messageID int) error {
+	_, err := s.q.InsertRootBridgedMessage.Exec(channelID, bridgedRootSlackTS(threadTS, messageID), messageID)
+	return err
+}
+
+func (s *store) getFirstIncomingContactMessage(conversationID int) (cmodels.Message, bool, error) {
+	var msg cmodels.Message
+	err := s.q.GetFirstIncomingContactMsg.Get(&msg, conversationID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return msg, false, nil
+	}
+	return msg, err == nil, err
 }

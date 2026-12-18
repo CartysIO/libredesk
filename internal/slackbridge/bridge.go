@@ -24,7 +24,6 @@ import (
 	"github.com/abhinavxd/libredesk/internal/attachment"
 	cmodels "github.com/abhinavxd/libredesk/internal/conversation/models"
 	mmodels "github.com/abhinavxd/libredesk/internal/media/models"
-	"github.com/abhinavxd/libredesk/internal/stringutil"
 	umodels "github.com/abhinavxd/libredesk/internal/user/models"
 	wmodels "github.com/abhinavxd/libredesk/internal/webhook/models"
 	"github.com/google/uuid"
@@ -145,6 +144,7 @@ type userStore interface {
 type mediaStore interface {
 	Upload(fileName, contentType string, content io.ReadSeeker) (string, string, error)
 	Insert(disposition null.String, fileName, contentType, contentID string, modelType null.String, uuid string, modelID null.Int, fileSize int, meta []byte, private bool, uploadedBy null.Int) (mmodels.Media, error)
+	GetURL(uuid, contentType, fileName string) string
 }
 
 type settingStore interface {
@@ -367,7 +367,7 @@ func (m *Manager) handleLibredesk(ctx context.Context, event wmodels.WebhookEven
 		if !ok {
 			return fmt.Errorf("unexpected conversation payload %T", data)
 		}
-		_, err := m.ensureThread(ctx, conv)
+		_, _, err := m.ensureThread(ctx, conv, nil)
 		return err
 	default:
 		uuid := conversationUUIDFromPayload(data)
@@ -388,19 +388,20 @@ func conversationUUIDFromPayload(data any) string {
 }
 
 // ensureThread returns the conversation's thread and posts its root when it has none.
-func (m *Manager) ensureThread(ctx context.Context, conv cmodels.Conversation) (thread, error) {
+// hadThread is true when the thread already existed.
+func (m *Manager) ensureThread(ctx context.Context, conv cmodels.Conversation, rootPreview *cmodels.Message) (t thread, hadThread bool, err error) {
 	t, ok, err := m.store.threadByConversation(conv.ID)
 	if err != nil || ok {
-		return t, err
+		return t, ok, err
 	}
-	ts, err := m.api.postMessage(ctx, m.cfg.ChannelID, "", m.rootText(conv))
+	ts, err := m.api.postMessage(ctx, m.cfg.ChannelID, "", m.rootText(conv, rootPreview))
 	if err != nil {
-		return t, err
+		return t, false, err
 	}
 	insertErr := m.store.insertThread(conv.ID, m.cfg.ChannelID, ts)
 	saved, ok, err := m.store.threadByConversation(conv.ID)
 	if insertErr == nil && err == nil && ok && saved.ThreadTS == ts {
-		return thread{ConversationID: conv.ID, ChannelID: m.cfg.ChannelID, ThreadTS: ts, ConversationUUID: conv.UUID}, nil
+		return thread{ConversationID: conv.ID, ChannelID: m.cfg.ChannelID, ThreadTS: ts, ConversationUUID: conv.UUID}, false, nil
 	}
 	// The root was not saved as this conversation's thread. Delete it, so no thread exists in Slack
 	// that the bridge does not know about.
@@ -409,13 +410,13 @@ func (m *Manager) ensureThread(ctx context.Context, conv cmodels.Conversation) (
 	}
 	switch {
 	case insertErr != nil:
-		return t, insertErr
+		return t, false, insertErr
 	case err != nil:
-		return t, err
+		return t, false, err
 	case ok:
-		return saved, nil
+		return saved, false, nil
 	}
-	return t, fmt.Errorf("slack thread for conversation %d was not saved", conv.ID)
+	return t, false, fmt.Errorf("slack thread for conversation %d was not saved", conv.ID)
 }
 
 // UpdateRoot refreshes the thread root for one conversation. A missing thread is left alone.
@@ -428,7 +429,11 @@ func (m *Manager) UpdateRoot(ctx context.Context, conversationUUID string) error
 	if err != nil || !ok {
 		return err
 	}
-	return m.api.updateMessage(ctx, t.ChannelID, t.ThreadTS, m.rootText(conv))
+	preview, err := m.firstIncomingContactMessage(conv.ID)
+	if err != nil {
+		return err
+	}
+	return m.api.updateMessage(ctx, t.ChannelID, t.ThreadTS, m.rootText(conv, preview))
 }
 
 func (m *Manager) postMessage(ctx context.Context, msg cmodels.Message) error {
@@ -443,9 +448,25 @@ func (m *Manager) postMessage(ctx context.Context, msg cmodels.Message) error {
 	if err != nil {
 		return err
 	}
-	t, err := m.ensureThread(ctx, conv)
+	first, err := m.isFirstIncomingContactMessage(conv.ID, msg)
 	if err != nil {
 		return err
+	}
+	var rootPreview *cmodels.Message
+	if first {
+		rootPreview = &msg
+	}
+	t, hadThread, err := m.ensureThread(ctx, conv, rootPreview)
+	if err != nil {
+		return err
+	}
+	if first {
+		if hadThread {
+			if err := m.api.updateMessage(ctx, t.ChannelID, t.ThreadTS, m.rootText(conv, rootPreview)); err != nil {
+				return err
+			}
+		}
+		return m.store.insertRootBridged(t.ChannelID, t.ThreadTS, msg.ID)
 	}
 	ts, err := m.api.postMessage(ctx, t.ChannelID, t.ThreadTS, m.messageText(msg))
 	if err != nil {
@@ -455,7 +476,7 @@ func (m *Manager) postMessage(ctx context.Context, msg cmodels.Message) error {
 }
 
 // rootText is the thread root: who wrote in, their organization, and the conversation's state.
-func (m *Manager) rootText(conv cmodels.Conversation) string {
+func (m *Manager) rootText(conv cmodels.Conversation, rootPreview *cmodels.Message) string {
 	c := conv.Contact
 	name := strings.TrimSpace(c.FirstName + " " + c.LastName)
 	if name == "" {
@@ -496,11 +517,48 @@ func (m *Manager) rootText(conv cmodels.Conversation) string {
 	}
 	b.WriteString(strings.Join(parts, " · "))
 
-	if root, err := m.settings.GetAppRootURL(); err == nil && root != "" {
-		fmt.Fprintf(&b, "\n<%s/inboxes/all/conversation/%s|Open in Libredesk>", strings.TrimRight(root, "/"), conv.UUID)
+	rootURL, _ := m.settings.GetAppRootURL()
+	if rootPreview != nil {
+		preview := *rootPreview
+		m.signAttachmentURLs(preview.Attachments)
+		appendRootPreview(&b, preview, rootURL)
+	}
+
+	if rootURL != "" {
+		fmt.Fprintf(&b, "\n<%s/inboxes/all/conversation/%s|Open in Libredesk>", strings.TrimRight(rootURL, "/"), conv.UUID)
 	}
 	b.WriteString("\n_Reply in this thread to add a note. Mention the bot to send your reply to the customer._")
 	return b.String()
+}
+
+func (m *Manager) isFirstIncomingContactMessage(conversationID int, msg cmodels.Message) (bool, error) {
+	if msg.Type != cmodels.MessageIncoming || msg.SenderType != cmodels.SenderTypeContact || msg.Private {
+		return false, nil
+	}
+	id, ok, err := m.store.firstIncomingContactMessageID(conversationID)
+	if err != nil || !ok {
+		return false, err
+	}
+	return msg.ID == id, nil
+}
+
+func (m *Manager) firstIncomingContactMessage(conversationID int) (*cmodels.Message, error) {
+	msg, ok, err := m.store.getFirstIncomingContactMessage(conversationID)
+	if err != nil || !ok {
+		return nil, err
+	}
+	m.signAttachmentURLs(msg.Attachments)
+	return &msg, nil
+}
+
+func (m *Manager) signAttachmentURLs(attachments attachment.Attachments) {
+	root, _ := m.settings.GetAppRootURL()
+	for i := range attachments {
+		attachments[i].URL = m.media.GetURL(attachments[i].UUID, attachments[i].ContentType, attachments[i].Name)
+		if strings.HasPrefix(attachments[i].URL, "/") {
+			attachments[i].URL = strings.TrimRight(root, "/") + attachments[i].URL
+		}
+	}
 }
 
 func channelLabel(channel string) string {
@@ -537,32 +595,15 @@ func (m *Manager) messageText(msg cmodels.Message) string {
 		header = ":outbox_tray: *" + escapeMrkdwn(orDefault(author, "Agent")) + "* (sent to customer)"
 	}
 
-	text := msg.TextContent
-	if msg.ContentType == cmodels.ContentTypeHTML {
-		if t := stringutil.HTML2TextNoQuotes(msg.Content); t != "" {
-			text = t
-		}
-	}
 	var b strings.Builder
 	b.WriteString(header)
+	text := plainTextFromMessage(msg)
 	if q := quote(escapeMrkdwn(text)); q != "" {
 		b.WriteString("\n" + q)
 	}
 	root, _ := m.settings.GetAppRootURL()
-	for _, a := range msg.Attachments {
-		if a.Disposition == attachment.DispositionInline {
-			continue
-		}
-		link := a.URL
-		if strings.HasPrefix(link, "/") {
-			link = strings.TrimRight(root, "/") + link
-		}
-		if link == "" {
-			fmt.Fprintf(&b, "\n:paperclip: %s", escapeMrkdwn(a.Name))
-			continue
-		}
-		fmt.Fprintf(&b, "\n:paperclip: <%s|%s>", link, escapeMrkdwn(a.Name))
-	}
+	m.signAttachmentURLs(msg.Attachments)
+	appendAttachments(&b, msg.Attachments, root)
 	return b.String()
 }
 

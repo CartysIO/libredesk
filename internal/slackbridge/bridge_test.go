@@ -188,6 +188,13 @@ func (f *fakeMedia) Insert(disposition null.String, fileName, contentType, conte
 	return mmodels.Media{ID: len(f.uploadedBy), UUID: uuid, Filename: fileName}, nil
 }
 
+func (fakeMedia) GetURL(uuid, _, fileName string) string {
+	if uuid != "" {
+		return "/uploads/" + uuid
+	}
+	return ""
+}
+
 type fakeSettings struct{}
 
 func (fakeSettings) GetAppRootURL() (string, error) { return "https://desk.example.com", nil }
@@ -293,27 +300,29 @@ func TestContactMessageCreatesThreadOnce(t *testing.T) {
 	h.drain(t)
 
 	posts := h.slack.byMethod("chat.postMessage")
-	if len(posts) != 3 {
-		t.Fatalf("want root + 2 messages, got %d posts", len(posts))
+	if len(posts) != 2 {
+		t.Fatalf("want root (with first message body) + 1 thread reply, got %d posts", len(posts))
 	}
 	root := posts[0].form
 	if root.Get("channel") != testChannel || root.Get("thread_ts") != "" {
 		t.Fatalf("root posted wrong: %v", root)
 	}
 	for _, want := range []string{"Cannot export receipts", "Jane Doe", "jane@acme.test", "Acme Inc", "team_42", "Status: Open", "Channel: chat",
-		"https://desk.example.com/inboxes/all/conversation/" + h.convs.conv.UUID} {
+		"> The export button does nothing", "https://desk.example.com/inboxes/all/conversation/" + h.convs.conv.UUID} {
 		if !strings.Contains(root.Get("text"), want) {
 			t.Errorf("root text misses %q: %s", want, root.Get("text"))
 		}
 	}
 	ts := h.rootTS(t)
-	for _, p := range posts[1:] {
-		if p.form.Get("thread_ts") != ts {
-			t.Fatalf("message not in the thread: %v", p.form)
-		}
-		if !strings.Contains(p.form.Get("text"), "(customer)") {
-			t.Fatalf("customer message not marked: %s", p.form.Get("text"))
-		}
+	thread := posts[1].form
+	if thread.Get("thread_ts") != ts {
+		t.Fatalf("message not in the thread: %v", thread)
+	}
+	if !strings.Contains(thread.Get("text"), "(customer)") || !strings.Contains(thread.Get("text"), "Still broken") {
+		t.Fatalf("second customer message not in thread: %s", thread.Get("text"))
+	}
+	if strings.Contains(root.Get("text"), "Still broken") {
+		t.Fatalf("second message leaked into root: %s", root.Get("text"))
 	}
 
 	// A retried event for the same message is not posted twice.
@@ -321,8 +330,45 @@ func TestContactMessageCreatesThreadOnce(t *testing.T) {
 	h.db.Get(&id, `SELECT MIN(id) FROM conversation_messages`)
 	h.m.TriggerEvent(wmodels.EventMessageCreated, &cmodels.Message{ID: id, ConversationUUID: h.convs.conv.UUID, Type: cmodels.MessageIncoming})
 	h.drain(t)
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 3 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
 		t.Fatalf("duplicate post: %d posts", n)
+	}
+}
+
+func TestUpdateRootKeepsFirstMessageBody(t *testing.T) {
+	h := newHarness(t)
+	h.contactMessage(t, "Need help with billing")
+	h.drain(t)
+	h.convs.conv.Status = null.StringFrom("Replied")
+	if err := h.m.UpdateRoot(context.Background(), h.convs.conv.UUID); err != nil {
+		t.Fatal(err)
+	}
+	updates := h.slack.byMethod("chat.update")
+	if len(updates) != 1 {
+		t.Fatalf("want 1 chat.update, got %d", len(updates))
+	}
+	text := updates[0].form.Get("text")
+	for _, want := range []string{"> Need help with billing", "Status: Replied"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("update text misses %q: %s", want, text)
+		}
+	}
+}
+
+func TestRootTruncatesLongFirstMessage(t *testing.T) {
+	h := newHarness(t)
+	long := strings.Repeat("a", rootBodyMaxRunes+50)
+	h.contactMessage(t, long)
+	h.drain(t)
+	root := h.slack.byMethod("chat.postMessage")[0].form.Get("text")
+	if !strings.Contains(root, strings.Repeat("a", 100)) {
+		t.Fatal("root missing message preview")
+	}
+	if strings.Contains(root, strings.Repeat("a", rootBodyMaxRunes+10)) {
+		t.Fatal("root should truncate long first message")
+	}
+	if !strings.Contains(root, "message truncated") {
+		t.Fatal("root missing truncation marker")
 	}
 }
 
