@@ -26,6 +26,10 @@ import (
 
 const testChannel = "CSUPPORT"
 
+// postsAfterFirstContact is chat.postMessage calls after bridging one contact message:
+// the opener is on the thread root only, not a separate thread reply.
+const postsAfterFirstContact = 1
+
 // fakeSlack records Web API calls and answers them like Slack.
 type fakeSlack struct {
 	mu    sync.Mutex
@@ -439,8 +443,8 @@ func TestSlackReplyBecomesNoteAndIsNotEchoed(t *testing.T) {
 	if h.convs.notes[0].SenderID != h.eran.ID {
 		t.Fatalf("note author %d, want %d", h.convs.notes[0].SenderID, h.eran.ID)
 	}
-	// Root + contact message only: the note from Slack is not posted back.
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	// Root only: the note from Slack is not posted back.
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("note echoed to Slack: %d posts", n)
 	}
 	r := h.slack.byMethod("reactions.add")
@@ -675,9 +679,9 @@ func TestSlackServerErrorIsRetried(t *testing.T) {
 	h.contactMessage(t, "help")
 	h.drain(t)
 	h.rootTS(t)
-	// 2 failed root posts, then root and message.
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 4 {
-		t.Fatalf("want 4 postMessage calls, got %d", n)
+	// 2 failed root posts, then one root with the opener embedded.
+	if n := len(h.slack.byMethod("chat.postMessage")); n != 3 {
+		t.Fatalf("want 3 postMessage calls, got %d", n)
 	}
 }
 
@@ -754,8 +758,7 @@ func TestAllowedBotByBotIDBecomesNote(t *testing.T) {
 	if len(h.convs.notes) != 1 || len(h.convs.reply) != 0 || h.convs.notes[0].SenderID != botAgent {
 		t.Fatalf("want one note by the bot's agent, got notes %+v, %d replies", h.convs.notes, len(h.convs.reply))
 	}
-	// Root + contact message only: the bot's note is not posted back.
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("bot note echoed to Slack: %d posts", n)
 	}
 }
@@ -803,7 +806,7 @@ func TestUnknownBotIsIgnored(t *testing.T) {
 	if len(h.convs.notes)+len(h.convs.reply) != 0 {
 		t.Fatalf("unknown bot created messages: %d notes, %d replies", len(h.convs.notes), len(h.convs.reply))
 	}
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("unknown bot got an answer in Slack: %d posts", n)
 	}
 }
@@ -822,7 +825,7 @@ func TestOwnPostsIgnoredEvenWhenListed(t *testing.T) {
 	if len(h.convs.notes)+len(h.convs.reply) != 0 {
 		t.Fatalf("the bridge handled its own post: %d notes, %d replies", len(h.convs.notes), len(h.convs.reply))
 	}
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("the bridge answered its own post: %d posts", n)
 	}
 }
@@ -836,7 +839,7 @@ func TestBotIgnoredWhenOwnIdentityUnknown(t *testing.T) {
 		t.Fatalf("bot message added without the bridge's identity: %d notes, %d replies", len(h.convs.notes), len(h.convs.reply))
 	}
 	// No warning either: the event could be the bridge's own post.
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("want no post in Slack, got %d posts", n)
 	}
 }
@@ -863,7 +866,7 @@ func TestAllowedBotWithoutAgentGetsWarning(t *testing.T) {
 	}
 	posts := h.slack.byMethod("chat.postMessage")
 	last := posts[len(posts)-1].form
-	if len(posts) != 3 || last.Get("thread_ts") != ts || !strings.Contains(last.Get("text"), "no enabled Libredesk agent has the email nobody@clyr.io") {
+	if len(posts) != postsAfterFirstContact+1 || last.Get("thread_ts") != ts || !strings.Contains(last.Get("text"), "no enabled Libredesk agent has the email nobody@clyr.io") {
 		t.Fatalf("want one warning in the thread naming the email, got %d posts, last %v", len(posts), last)
 	}
 	// The warning is what the bridge itself would get back from Slack; a bot repeating it is ignored.
@@ -885,7 +888,7 @@ func TestBridgeWarningFromBotIsIgnored(t *testing.T) {
 	if len(h.convs.notes)+len(h.convs.reply) != 0 {
 		t.Fatalf("a bridge warning was fed back: %d notes, %d replies", len(h.convs.notes), len(h.convs.reply))
 	}
-	if n := len(h.slack.byMethod("chat.postMessage")); n != 2 {
+	if n := len(h.slack.byMethod("chat.postMessage")); n != postsAfterFirstContact {
 		t.Fatalf("want no post in Slack, got %d posts", n)
 	}
 	// A human may quote a warning.
@@ -909,12 +912,12 @@ func TestBotReplyCapPerThread(t *testing.T) {
 	if len(h.convs.reply) != botReplyLimit || len(h.convs.notes) != 1 {
 		t.Fatalf("want %d replies and 1 note, got %d replies, %d notes", botReplyLimit, len(h.convs.reply), len(h.convs.notes))
 	}
-	// Root + contact message + exactly one warning. The replies themselves are not posted back.
+	// Root with opener + exactly one warning. The replies themselves are not posted back.
 	posts := h.slack.byMethod("chat.postMessage")
-	if len(posts) != 3 {
+	if len(posts) != postsAfterFirstContact+1 {
 		t.Fatalf("want one cap warning, got %d posts", len(posts))
 	}
-	if last := posts[2].form; last.Get("thread_ts") != ts || !isBridgeWarning(last.Get("text")) || !strings.Contains(last.Get("text"), "at most 5 replies") {
+	if last := posts[len(posts)-1].form; last.Get("thread_ts") != ts || !isBridgeWarning(last.Get("text")) || !strings.Contains(last.Get("text"), "at most 5 replies") {
 		t.Fatalf("cap warning wrong: %v", last)
 	}
 	// A human is not capped.
