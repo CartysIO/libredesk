@@ -454,7 +454,13 @@ func (m *Manager) postMessage(ctx context.Context, msg cmodels.Message) error {
 	}
 	var rootPreview *cmodels.Message
 	if first {
-		rootPreview = &msg
+		rootPreview, err = m.firstIncomingContactMessage(conv.ID)
+		if err != nil {
+			return err
+		}
+		if rootPreview == nil {
+			rootPreview = &msg
+		}
 	}
 	t, hadThread, err := m.ensureThread(ctx, conv, rootPreview)
 	if err != nil {
@@ -517,10 +523,12 @@ func (m *Manager) rootText(conv cmodels.Conversation, rootPreview *cmodels.Messa
 	}
 	b.WriteString(strings.Join(parts, " · "))
 
-	rootURL, _ := m.settings.GetAppRootURL()
+	rootURL := m.appRootURL()
 	if rootPreview != nil {
 		preview := *rootPreview
-		m.signAttachmentURLs(preview.Attachments)
+		attachments := append(attachment.Attachments(nil), preview.Attachments...)
+		m.signAttachmentURLs(attachments)
+		preview.Attachments = attachments
 		appendRootPreview(&b, preview, rootURL)
 	}
 
@@ -547,15 +555,34 @@ func (m *Manager) firstIncomingContactMessage(conversationID int) (*cmodels.Mess
 	if err != nil || !ok {
 		return nil, err
 	}
-	m.signAttachmentURLs(msg.Attachments)
+	attachments := append(attachment.Attachments(nil), msg.Attachments...)
+	m.signAttachmentURLs(attachments)
+	msg.Attachments = attachments
 	return &msg, nil
 }
 
+func (m *Manager) appRootURL() string {
+	root, err := m.settings.GetAppRootURL()
+	if err != nil {
+		return ""
+	}
+	return root
+}
+
 func (m *Manager) signAttachmentURLs(attachments attachment.Attachments) {
-	root, _ := m.settings.GetAppRootURL()
+	root := m.appRootURL()
 	for i := range attachments {
+		if attachments[i].URL != "" {
+			if strings.HasPrefix(attachments[i].URL, "/") && root != "" {
+				attachments[i].URL = strings.TrimRight(root, "/") + attachments[i].URL
+			}
+			continue
+		}
+		if attachments[i].UUID == "" {
+			continue
+		}
 		attachments[i].URL = m.media.GetURL(attachments[i].UUID, attachments[i].ContentType, attachments[i].Name)
-		if strings.HasPrefix(attachments[i].URL, "/") {
+		if strings.HasPrefix(attachments[i].URL, "/") && root != "" {
 			attachments[i].URL = strings.TrimRight(root, "/") + attachments[i].URL
 		}
 	}
@@ -601,9 +628,10 @@ func (m *Manager) messageText(msg cmodels.Message) string {
 	if q := quote(escapeMrkdwn(text)); q != "" {
 		b.WriteString("\n" + q)
 	}
-	root, _ := m.settings.GetAppRootURL()
-	m.signAttachmentURLs(msg.Attachments)
-	appendAttachments(&b, msg.Attachments, root)
+	root := m.appRootURL()
+	attachments := append(attachment.Attachments(nil), msg.Attachments...)
+	m.signAttachmentURLs(attachments)
+	appendAttachments(&b, attachments, root)
 	return b.String()
 }
 

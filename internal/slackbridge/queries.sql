@@ -55,7 +55,7 @@ SELECT
     ) AS attachments
 FROM conversation_messages m
 LEFT JOIN media ON media.model_type = 'messages' AND media.model_id = m.id
-WHERE m.conversation_id = $1 AND m.type = 'incoming' AND sender_type = 'contact' AND m.private = false
+WHERE m.conversation_id = $1 AND m.type = 'incoming' AND m.sender_type = 'contact' AND m.private = false
 GROUP BY m.id, m.content, m.text_content, m.content_type, m.created_at
 ORDER BY m.created_at ASC, m.id ASC
 LIMIT 1;

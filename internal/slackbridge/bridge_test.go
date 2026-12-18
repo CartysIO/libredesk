@@ -355,6 +355,53 @@ func TestUpdateRootKeepsFirstMessageBody(t *testing.T) {
 	}
 }
 
+func TestRootShowsFirstMessageAttachments(t *testing.T) {
+	h := newHarness(t)
+	var msgID int
+	h.db.QueryRow(`INSERT INTO conversation_messages (type, status, conversation_id, content_type, content, text_content, sender_id, sender_type)
+		VALUES ('incoming', 'received', $1, 'text', 'See attached', 'See attached', $2, 'contact') RETURNING id`,
+		h.convs.conv.ID, h.convs.conv.ContactID).Scan(&msgID)
+	h.db.Exec(`INSERT INTO media (store, filename, content_type, content_id, size, model_type, model_id, disposition, private)
+		VALUES ('fs', 'invoice.pdf', 'application/pdf', '', 1, 'messages', $1, 'attachment', false)`, msgID)
+
+	var msg cmodels.Message
+	msg.ID = msgID
+	msg.ConversationUUID = h.convs.conv.UUID
+	msg.TextContent = "See attached"
+	msg.ContentType = cmodels.ContentTypeText
+	msg.SenderType = cmodels.SenderTypeContact
+	msg.Type = cmodels.MessageIncoming
+	h.m.TriggerEvent(wmodels.EventMessageCreated, &msg)
+	h.drain(t)
+
+	root := h.slack.byMethod("chat.postMessage")[0].form.Get("text")
+	for _, want := range []string{"> See attached", ":paperclip:", "invoice.pdf", "https://desk.example.com/uploads/"} {
+		if !strings.Contains(root, want) {
+			t.Fatalf("root text misses %q: %s", want, root)
+		}
+	}
+}
+
+func TestConversationCreatedThenFirstMessageUpdatesRoot(t *testing.T) {
+	h := newHarness(t)
+	h.m.TriggerEvent(wmodels.EventConversationCreated, h.convs.conv)
+	h.drain(t)
+	h.contactMessage(t, "Hello from ticket")
+	h.drain(t)
+
+	if n := len(h.slack.byMethod("chat.postMessage")); n != 1 {
+		t.Fatalf("want metadata-only root from conversation.created, got %d posts", n)
+	}
+	updates := h.slack.byMethod("chat.update")
+	if len(updates) != 1 {
+		t.Fatalf("want root updated with first message, got %d updates", len(updates))
+	}
+	text := updates[0].form.Get("text")
+	if !strings.Contains(text, "> Hello from ticket") || !strings.Contains(text, "Cannot export receipts") {
+		t.Fatalf("updated root missing opener or metadata: %s", text)
+	}
+}
+
 func TestRootTruncatesLongFirstMessage(t *testing.T) {
 	h := newHarness(t)
 	long := strings.Repeat("a", rootBodyMaxRunes+50)

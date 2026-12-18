@@ -121,6 +121,8 @@ func quote(text string) string {
 
 const rootBodyMaxRunes = 1500
 
+// bridgedRootSlackTS is a synthetic slack_ts for slack_messages: the opener lives on the thread
+// root, not as a chat.postMessage reply, so there is no real Slack ts for that Libredesk message.
 func bridgedRootSlackTS(threadTS string, messageID int) string {
 	return fmt.Sprintf("%s#root-%d", threadTS, messageID)
 }
