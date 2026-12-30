@@ -3,8 +3,17 @@ package httputil
 import (
 	"net"
 	"net/url"
+	"regexp"
 	"strings"
 )
+
+// assetURLRe excludes quotes, parens, whitespace, angle brackets and CSS punctuation (see helpcenter.assetURLRe).
+var assetURLRe = regexp.MustCompile(`^(?:https?://[^"'()\s\\<>;{}]+|/[^"'()\s\\<>;{}]*)$`)
+
+// IsValidAssetURL reports whether raw is an empty string, an absolute http(s) URL, or a root-relative path.
+func IsValidAssetURL(raw string) bool {
+	return raw == "" || (assetURLRe.MatchString(raw) && !strings.HasPrefix(raw, "//"))
+}
 
 func IsValidHTTPURL(raw string) bool {
 	u, err := url.ParseRequestURI(raw)

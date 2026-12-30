@@ -408,6 +408,12 @@ describe('Livechat Inbox Form Schema', () => {
     expect(() => schema.parse(withConfig({ website_url: '' }))).not.toThrow()
   })
 
+  test('branding logo_url root-relative accepted', () => {
+    expect(() =>
+      schema.parse(withBranding({ logo_url: '/static/public/clyr-inbox-logo.png' }))
+    ).not.toThrow()
+  })
+
   test('primary color invalid hex', () => {
     expect(() => schema.parse(withBranding({ colors: { primary: 'blue' } }))).toThrow()
   })

@@ -26,3 +26,25 @@ func TestIsValidHTTPURL(t *testing.T) {
 		})
 	}
 }
+
+func TestIsValidAssetURL(t *testing.T) {
+	tests := []struct {
+		name string
+		url  string
+		want bool
+	}{
+		{name: "empty", url: "", want: true},
+		{name: "https", url: "https://cdn.example.com/logo.png", want: true},
+		{name: "root relative", url: "/static/public/clyr-inbox-logo.png", want: true},
+		{name: "protocol relative", url: "//cdn.example.com/logo.png", want: false},
+		{name: "javascript", url: "javascript:alert(1)", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsValidAssetURL(tt.url); got != tt.want {
+				t.Fatalf("IsValidAssetURL(%q) = %v, want %v", tt.url, got, tt.want)
+			}
+		})
+	}
+}

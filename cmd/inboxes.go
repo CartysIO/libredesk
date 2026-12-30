@@ -582,7 +582,7 @@ func validateInbox(app *App, inbox imodels.Inbox, isUpdate bool) error {
 				return envelope.NewError(envelope.InputError, app.i18n.T("validation.invalidUrl"), nil)
 			}
 			for _, u := range []string{branding.LogoURL, branding.Launcher.LogoURL} {
-				if u != "" && !httputil.IsValidHTTPURL(u) {
+				if !httputil.IsValidAssetURL(u) {
 					return envelope.NewError(envelope.InputError, app.i18n.T("validation.invalidUrl"), nil)
 				}
 			}

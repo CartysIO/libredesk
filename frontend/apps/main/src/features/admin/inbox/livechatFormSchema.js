@@ -4,10 +4,12 @@ import { isGoDuration } from '@shared-ui/utils/string'
 const hexColorRegex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/
 const hexColor = (t) => z.string().regex(hexColorRegex, { message: t('validation.invalidColor') })
 const optionalHexColor = (t) => hexColor(t).optional().or(z.literal(''))
+// Mirrors httputil.IsValidAssetURL / help center theme URLs.
+const assetUrlRe = /^(?:https?:\/\/[^"'()\s\\<>;{}]+|\/(?!\/)[^"'()\s\\<>;{}]*)$/
 const optionalUrl = (t) =>
   z
     .string()
-    .url({ message: t('validation.invalidUrl') })
+    .refine((v) => !v || assetUrlRe.test(v), { message: t('validation.invalidUrl') })
     .optional()
     .or(z.literal(''))
 const rangeNumber = (t, min, max) => {

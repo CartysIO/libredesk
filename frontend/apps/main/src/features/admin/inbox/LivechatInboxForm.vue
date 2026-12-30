@@ -1513,6 +1513,7 @@ const WIDGET_BG = { light: '#ffffff', dark: '#1a1a1e' }
 const DEFAULT_GRADIENT_START = '#2563eb'
 const DEFAULT_GRADIENT_END = '#1e40af'
 const DEFAULT_LAUNCHER_ICON_SCALE = 100
+const DEFAULT_BRANDING_LOGO = '/static/public/clyr-inbox-logo.png'
 const MASKED_SECRET = '••••••••••'
 
 const TABS = ['general', 'appearance', 'content', 'conversations', 'setup']
@@ -1716,7 +1717,7 @@ function defaultBranding(theme) {
   const isDark = theme === 'dark'
   return {
     colors: { primary: '#2563eb' },
-    logo_url: '',
+    logo_url: DEFAULT_BRANDING_LOGO,
     launcher: { logo_url: '', color: '#000000' },
     home_screen: {
       header_text_color: isDark ? 'white' : 'black',
