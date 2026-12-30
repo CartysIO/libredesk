@@ -48,9 +48,13 @@ func (m *Manager) resolveLivechatAssistantUserID() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if len(ids) != 1 {
+	switch len(ids) {
+	case 0:
+		return 0, nil
+	case 1:
+		return ids[0], nil
+	default:
+		m.lo.Warn("livechat AI auto-assign disabled: multiple enabled ai_assistants; set ai.livechat_assistant_user_id")
 		return 0, nil
 	}
-	return ids[0], nil
 }
-

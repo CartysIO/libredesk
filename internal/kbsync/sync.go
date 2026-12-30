@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/abhinavxd/libredesk/internal/envelope"
@@ -74,7 +73,9 @@ func New(db *sqlx.DB, hc *helpcenter.Manager, lo *logf.Logger, opts Options) (*S
 
 // Run walks the KB checkout and upserts help center content.
 func (s *Syncer) Run(ctx context.Context) (Report, error) {
-	_ = ctx
+	if err := ctx.Err(); err != nil {
+		return Report{}, err
+	}
 	var rep Report
 	if s.opts.DryRun {
 		return s.runDry()
@@ -83,85 +84,51 @@ func (s *Syncer) Run(ctx context.Context) (Report, error) {
 	if err != nil {
 		return rep, err
 	}
-	docsDir := filepath.Join(s.opts.SourceDir, docsContentDir)
-	var files []string
-	err = filepath.WalkDir(docsDir, func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
-			return nil
-		}
-		files = append(files, path)
-		return nil
-	})
-	if err != nil {
-		return rep, err
-	}
 	collections := map[string]int{}
-	for _, path := range files {
-		doc, err := docFromPath(s.opts.SourceDir, path)
-		if err != nil {
-			if strings.Contains(err.Error(), "skip") {
-				rep.Skipped++
-				continue
-			}
-			return rep, fmt.Errorf("%s: %w", path, err)
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return rep, err
-		}
-		meta, body, err := parseMarkdownFile(raw)
-		if err != nil {
-			return rep, fmt.Errorf("%s: %w", path, err)
-		}
-		if meta.Title != "" {
-			doc.Title = meta.Title
-		} else {
-			doc.Title = strings.ReplaceAll(doc.Slug, "-", " ")
-		}
-		doc.Description = meta.Description
-		doc.BodyMarkdown = rewriteMarkdownLinks(body, s.opts.PublicURL)
-
-		collectionID, ok := collections[doc.Collection]
-		if !ok {
-			collectionID, err = s.ensureCollection(hcID, doc.Collection, &rep)
-			if err != nil {
-				return rep, err
-			}
-			collections[doc.Collection] = collectionID
-		}
-		if err := s.upsertArticle(hcID, collectionID, doc, &rep); err != nil {
-			return rep, err
-		}
-	}
-	return rep, nil
+	skipped, err := walkSourceDocs(s.opts.SourceDir, func(path string, doc sourceDoc) error {
+		return s.importDocFile(hcID, path, doc, collections, &rep)
+	})
+	rep.Skipped += skipped
+	return rep, err
 }
 
 func (s *Syncer) runDry() (Report, error) {
 	var rep Report
-	docsDir := filepath.Join(s.opts.SourceDir, docsContentDir)
-	err := filepath.WalkDir(docsDir, func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
-			return nil
-		}
-		doc, err := docFromPath(s.opts.SourceDir, path)
-		if err != nil {
-			if strings.Contains(err.Error(), "skip") {
-				rep.Skipped++
-				return nil
-			}
-			return err
-		}
+	skipped, err := walkSourceDocs(s.opts.SourceDir, func(_ string, doc sourceDoc) error {
 		s.lo.Info("kb-sync dry-run: would upsert article", "collection", doc.Collection, "slug", doc.Slug)
 		rep.UpdatedArticles++
 		return nil
 	})
+	rep.Skipped += skipped
 	return rep, err
+}
+
+func (s *Syncer) importDocFile(hcID int, path string, doc sourceDoc, collections map[string]int, rep *Report) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	meta, body, err := parseMarkdownFile(raw)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	if meta.Title != "" {
+		doc.Title = meta.Title
+	} else {
+		doc.Title = strings.ReplaceAll(doc.Slug, "-", " ")
+	}
+	doc.Description = meta.Description
+	doc.BodyMarkdown = rewriteMarkdownLinks(body, s.opts.PublicURL)
+
+	collectionID, ok := collections[doc.Collection]
+	if !ok {
+		collectionID, err = s.ensureCollection(hcID, doc.Collection, rep)
+		if err != nil {
+			return err
+		}
+		collections[doc.Collection] = collectionID
+	}
+	return s.upsertArticle(hcID, collectionID, doc, rep)
 }
 
 func (s *Syncer) ensureHelpCenter() (int, error) {
@@ -202,7 +169,7 @@ func jsonLocales(locales []string) ([]byte, error) {
 func (s *Syncer) ensureCollection(helpCenterID int, slug string, rep *Report) (int, error) {
 	var id int
 	err := s.db.Get(&id, `
-		SELECT id FROM help_collections
+		SELECT id FROM article_collections
 		WHERE help_center_id = $1 AND slug = $2 AND locale = $3 AND parent_id IS NULL
 	`, helpCenterID, slug, s.opts.Locale)
 	if err == nil {
@@ -230,7 +197,7 @@ func (s *Syncer) upsertArticle(helpCenterID, collectionID int, doc sourceDoc, re
 	var existingID int
 	findErr := s.db.Get(&existingID, `
 		SELECT a.id FROM help_articles a
-		INNER JOIN help_collections c ON c.id = a.collection_id
+		INNER JOIN article_collections c ON c.id = a.collection_id
 		WHERE c.help_center_id = $1 AND c.slug = $2 AND a.slug = $3 AND a.locale = $4
 	`, helpCenterID, doc.Collection, doc.Slug, s.opts.Locale)
 	htmlContent := stringutil.Markdown2HTML(doc.BodyMarkdown)

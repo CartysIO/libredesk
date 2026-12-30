@@ -1,12 +1,16 @@
 package kbsync
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
+
+// ErrSkipDoc marks KB files that should not be imported (for example the Starlight 404 page).
+var ErrSkipDoc = errors.New("skip doc")
 
 const docsContentDir = "src/content/docs"
 
@@ -57,7 +61,7 @@ func docFromPath(root, path string) (sourceDoc, error) {
 	}
 	base := strings.TrimSuffix(rel, filepath.Ext(rel))
 	if base == "404" {
-		return sourceDoc{}, fmt.Errorf("skip 404")
+		return sourceDoc{}, fmt.Errorf("%w: 404 page", ErrSkipDoc)
 	}
 	parts := strings.Split(base, "/")
 	var collection, slug string

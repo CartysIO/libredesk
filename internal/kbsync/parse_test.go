@@ -1,6 +1,7 @@
 package kbsync
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -20,6 +21,13 @@ Hello **world**.`
 	}
 	if body != "Hello **world**." {
 		t.Fatalf("body: %q", body)
+	}
+}
+
+func TestDocFromPathSkips404(t *testing.T) {
+	_, err := docFromPath("/repo", "/repo/src/content/docs/404.md")
+	if err == nil || !errors.Is(err, ErrSkipDoc) {
+		t.Fatalf("want ErrSkipDoc, got %v", err)
 	}
 }
 
