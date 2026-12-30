@@ -127,6 +127,10 @@ worker_count = 10
 # Applies to conversation creation dates. Zero or negative values use 90 days.
 time_trigger_lookback_days = 90
 
+[ai]
+# users.id of the AI assistant for new live chat conversations (0 = use the only enabled ai_assistant).
+livechat_assistant_user_id = 0
+
 [ai_agent]
 # Number of workers running autonomous AI assistant responses
 worker_count = 10

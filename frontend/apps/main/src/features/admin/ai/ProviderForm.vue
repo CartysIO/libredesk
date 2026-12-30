@@ -230,6 +230,12 @@ const completionPresets = [
     model: 'openai/gpt-oss-120b'
   },
   {
+    value: 'xai',
+    label: 'xAI (Grok)',
+    base_url: 'https://api.x.ai/v1',
+    model: 'grok-3-mini'
+  },
+  {
     value: 'together',
     label: 'Together AI',
     base_url: 'https://api.together.ai/v1',

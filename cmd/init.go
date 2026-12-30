@@ -168,6 +168,15 @@ func initFlags() {
 	f.StringSlice("pylon-agent-alias", []string{"omer.menashe@gmail.com=omer@clyr.io"}, "with --pylon-import or --pylon-sync: pylon-user-email=libredesk-agent-email")
 	f.Bool("pylon-purge-non-imported", false, "with --pylon-import: after import, delete conversations that have no pylon_issue_id or pylon_merged_issue_id in meta (dry-run import only prints counts)")
 
+	// Clyr fork: sync knowledge.clyr.io Starlight repo into Help Center (cmd/kb_sync.go).
+	f.Bool("kb-sync", false, "sync Clyr KB markdown from --kb-source into Help Center and exit")
+	f.String("kb-source", "", "with --kb-sync: path to clyr-knowledge checkout")
+	f.String("kb-help-center-slug", "clyr", "with --kb-sync: help center slug")
+	f.String("kb-locale", "en", "with --kb-sync: article locale")
+	f.String("kb-public-url", "https://knowledge.clyr.io", "with --kb-sync: public site URL for link rewriting")
+	f.String("kb-custom-domain", "https://knowledge.clyr.io", "with --kb-sync: help center custom domain when creating")
+	f.Int("kb-author-id", 0, "with --kb-sync: agent users.id for article author (default: first @clyr.io agent)")
+
 	// Clyr fork: incremental sync for conversations created from Pylon (cmd/pylon_sync.go).
 	f.Bool("pylon-sync", false, "sync migrated Pylon conversations (status and missing messages; reads PYLON_API_KEY) and exit")
 	f.String("pylon-cutover-end", "", "with --pylon-sync: RFC3339 instant when agents stopped using Pylon (required)")
@@ -356,6 +365,7 @@ func initConversations(
 		ContinuityConfig:         continuityConfig,
 		SubjectRefFormat:         ko.String("conversation.subject_ref_format"),
 		AssignOnFirstReply:       ko.Bool("app.assign_on_first_reply"),
+		LivechatAssistantUserID:  ko.Int("ai.livechat_assistant_user_id"),
 	})
 	if err != nil {
 		log.Fatalf("error initializing conversation manager: %v", err)

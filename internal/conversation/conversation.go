@@ -128,6 +128,7 @@ type Manager struct {
 	continuityConfig           ContinuityConfig
 	subjectRefFormat           string
 	assignOnFirstReplyEnabled  bool
+	livechatAssistantUserID    int
 	aiAgent                    AIAgentEngine
 	aiClassifier               AIClassifier
 	organizationStore          organizationStore
@@ -280,6 +281,8 @@ type Opts struct {
 	SubjectRefFormat         string
 	// AssignOnFirstReply assigns an unassigned conversation to the agent who sends the first public reply.
 	AssignOnFirstReply bool
+	// LivechatAssistantUserID is the users.id of the AI assistant for new live chat conversations (0 = sole enabled assistant).
+	LivechatAssistantUserID int
 }
 
 // New initializes a new conversation Manager.
@@ -350,6 +353,7 @@ func New(
 		continuityConfig:           continuityConfig,
 		subjectRefFormat:           subjectRefFormat,
 		assignOnFirstReplyEnabled:  opts.AssignOnFirstReply,
+		livechatAssistantUserID:    opts.LivechatAssistantUserID,
 	}
 
 	return c, nil

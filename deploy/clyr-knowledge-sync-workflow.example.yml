@@ -1,0 +1,28 @@
+# Copy to CartysIO/clyr-knowledge as .github/workflows/sync-libredesk-hc.yml
+name: Sync Help Center to Libredesk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sync-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync to Libredesk staging
+        env:
+          LIBREDESK_DB__HOST: ${{ secrets.LIBREDESK_STAGING_DB_HOST }}
+          LIBREDESK_DB__PORT: ${{ secrets.LIBREDESK_STAGING_DB_PORT }}
+          LIBREDESK_DB__USER: ${{ secrets.LIBREDESK_STAGING_DB_USER }}
+          LIBREDESK_DB__PASSWORD: ${{ secrets.LIBREDESK_STAGING_DB_PASSWORD }}
+          LIBREDESK_DB__DATABASE: ${{ secrets.LIBREDESK_STAGING_DB_NAME }}
+          LIBREDESK_APP__ENCRYPTION_KEY: ${{ secrets.LIBREDESK_STAGING_ENCRYPTION_KEY }}
+        run: |
+          docker run --rm \
+            -e LIBREDESK_DB__HOST -e LIBREDESK_DB__PORT -e LIBREDESK_DB__USER \
+            -e LIBREDESK_DB__PASSWORD -e LIBREDESK_DB__DATABASE -e LIBREDESK_APP__ENCRYPTION_KEY \
+            -v "$GITHUB_WORKSPACE:/kb:ro" \
+            ghcr.io/cartysio/libredesk:clyr \
+            --kb-sync --kb-source=/kb
