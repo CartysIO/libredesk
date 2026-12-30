@@ -1503,6 +1503,7 @@ import { EMITTER_EVENTS } from '@/constants/emitterEvents'
 import CopyButton from '@/components/button/CopyButton.vue'
 import CodeEditor from '@/components/editor/CodeEditor.vue'
 import { contrastRatio } from '@shared-ui/utils/color'
+import { DEFAULT_BRANDING_LOGO } from './livechatDefaults.js'
 
 // Warn only when a color is nearly indistinguishable from what it sits on; merely-low
 // (but perceptible) contrast is left to the user's judgment, so this sits below WCAG's 3.
@@ -1513,7 +1514,6 @@ const WIDGET_BG = { light: '#ffffff', dark: '#1a1a1e' }
 const DEFAULT_GRADIENT_START = '#2563eb'
 const DEFAULT_GRADIENT_END = '#1e40af'
 const DEFAULT_LAUNCHER_ICON_SCALE = 100
-const DEFAULT_BRANDING_LOGO = '/static/public/clyr-inbox-logo.png'
 const MASKED_SECRET = '••••••••••'
 
 const TABS = ['general', 'appearance', 'content', 'conversations', 'setup']
@@ -1718,7 +1718,7 @@ function defaultBranding(theme) {
   return {
     colors: { primary: '#2563eb' },
     logo_url: DEFAULT_BRANDING_LOGO,
-    launcher: { logo_url: '', color: '#000000' },
+    launcher: { logo_url: DEFAULT_BRANDING_LOGO, color: '#000000' },
     home_screen: {
       header_text_color: isDark ? 'white' : 'black',
       background: {

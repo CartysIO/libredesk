@@ -193,6 +193,14 @@ func handleCreateInbox(r *fastglue.Request) error {
 		return r.SendErrorEnvelope(fasthttp.StatusBadRequest, app.i18n.T("errors.parsingRequest"), err.Error(), envelope.InputError)
 	}
 
+	if inbox.Channel == livechat.ChannelLiveChat {
+		updated, err := livechat.ApplyDefaultBrandingLogosJSON(inbox.Config)
+		if err != nil {
+			return r.SendErrorEnvelope(fasthttp.StatusBadRequest, app.i18n.T("errors.parsingRequest"), err.Error(), envelope.InputError)
+		}
+		inbox.Config = updated
+	}
+
 	if err := validateInbox(app, inbox, false); err != nil {
 		return sendErrorEnvelope(r, err)
 	}

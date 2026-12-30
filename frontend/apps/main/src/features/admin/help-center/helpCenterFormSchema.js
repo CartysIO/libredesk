@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { isValidAssetUrl } from '@shared-ui/utils/assetUrl'
 
 // Mirrors the length caps on the backend.
 const MAX_NAME = 200
@@ -9,9 +10,6 @@ const MAX_META_DESCRIPTION = 500
 const withinLength = (max) => (v) => Array.from((v || '').trim()).length <= max
 
 const localeRe = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/
-
-// Mirrors assetURLRe on the backend, which also discards protocol-relative URLs.
-const urlRe = /^(?:https?:\/\/[^"'()\s\\<>;{}]+|\/(?!\/)[^"'()\s\\<>;{}]*)$/
 
 // Mirrors hexColorRe on the backend, which discards anything else on save.
 const hexColorRe = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
@@ -41,7 +39,7 @@ export const createHelpCenterFormSchema = (t) =>
 const createBaseSchema = (t) => {
   const optionalURL = z
     .string()
-    .refine((v) => !v || urlRe.test(v), t('helpCenter.invalidURL'))
+    .refine((v) => isValidAssetUrl(v), t('helpCenter.invalidURL'))
     .optional()
 
   const optionalHexColor = z
@@ -56,7 +54,7 @@ const createBaseSchema = (t) => {
         url: z
           .string()
           .min(1, t('globals.messages.required'))
-          .regex(urlRe, t('helpCenter.invalidURL'))
+          .refine((v) => isValidAssetUrl(v), t('helpCenter.invalidURL'))
       })
     )
     .optional()
@@ -175,7 +173,7 @@ const createBaseSchema = (t) => {
               url: z
                 .string()
                 .min(1, t('globals.messages.required'))
-                .regex(urlRe, t('helpCenter.invalidURL'))
+                .refine((v) => isValidAssetUrl(v), t('helpCenter.invalidURL'))
             })
           )
           .optional(),

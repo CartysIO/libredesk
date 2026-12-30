@@ -3,6 +3,7 @@ package migrations
 import (
 	"testing"
 
+	"github.com/abhinavxd/libredesk/internal/inbox/channel/livechat"
 	"github.com/abhinavxd/libredesk/internal/testutil"
 )
 
@@ -25,19 +26,20 @@ func TestV2_9_0_RC10_CLYR8LivechatBrandingLogo(t *testing.T) {
 	}
 
 	var logo string
-	expect := clyrLivechatBrandingLogo
+	expect := livechat.DefaultBrandingLogoURL
 	for _, id := range []int{legacyID, brandedID} {
-		if err := db.Get(&logo, `SELECT config #>> '{branding,light,logo_url}' FROM inboxes WHERE id = $1`, id); err != nil {
-			t.Fatal(err)
-		}
-		if logo != expect {
-			t.Fatalf("inbox %d light logo_url = %q, want %q", id, logo, expect)
-		}
-		if err := db.Get(&logo, `SELECT config #>> '{branding,dark,logo_url}' FROM inboxes WHERE id = $1`, id); err != nil {
-			t.Fatal(err)
-		}
-		if logo != expect {
-			t.Fatalf("inbox %d dark logo_url = %q, want %q", id, logo, expect)
+		for _, query := range []string{
+			`SELECT config #>> '{branding,light,logo_url}' FROM inboxes WHERE id = $1`,
+			`SELECT config #>> '{branding,dark,logo_url}' FROM inboxes WHERE id = $1`,
+			`SELECT config #>> '{branding,light,launcher,logo_url}' FROM inboxes WHERE id = $1`,
+			`SELECT config #>> '{branding,dark,launcher,logo_url}' FROM inboxes WHERE id = $1`,
+		} {
+			if err := db.Get(&logo, query, id); err != nil {
+				t.Fatal(err)
+			}
+			if logo != expect {
+				t.Fatalf("inbox %d: %s gave %q, want %q", id, query, logo, expect)
+			}
 		}
 	}
 
