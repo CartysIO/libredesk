@@ -193,6 +193,14 @@ func handleCreateInbox(r *fastglue.Request) error {
 		return r.SendErrorEnvelope(fasthttp.StatusBadRequest, app.i18n.T("errors.parsingRequest"), err.Error(), envelope.InputError)
 	}
 
+	if inbox.Channel == livechat.ChannelLiveChat {
+		updated, err := livechat.ApplyDefaultBrandingLogosJSON(inbox.Config)
+		if err != nil {
+			return r.SendErrorEnvelope(fasthttp.StatusBadRequest, app.i18n.T("errors.parsingRequest"), err.Error(), envelope.InputError)
+		}
+		inbox.Config = updated
+	}
+
 	if err := validateInbox(app, inbox, false); err != nil {
 		return sendErrorEnvelope(r, err)
 	}
@@ -582,7 +590,7 @@ func validateInbox(app *App, inbox imodels.Inbox, isUpdate bool) error {
 				return envelope.NewError(envelope.InputError, app.i18n.T("validation.invalidUrl"), nil)
 			}
 			for _, u := range []string{branding.LogoURL, branding.Launcher.LogoURL} {
-				if u != "" && !httputil.IsValidHTTPURL(u) {
+				if !httputil.IsValidAssetURL(u) {
 					return envelope.NewError(envelope.InputError, app.i18n.T("validation.invalidUrl"), nil)
 				}
 			}

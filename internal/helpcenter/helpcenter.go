@@ -19,6 +19,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/dbutil"
 	"github.com/abhinavxd/libredesk/internal/envelope"
 	"github.com/abhinavxd/libredesk/internal/helpcenter/models"
+	"github.com/abhinavxd/libredesk/internal/httputil"
 	"github.com/abhinavxd/libredesk/internal/stringutil"
 	"github.com/jmoiron/sqlx"
 	"github.com/knadh/go-i18n"
@@ -64,9 +65,6 @@ var (
 	socialPlatforms = []string{"website", "twitter", "github", "linkedin", "facebook", "instagram", "youtube"}
 
 	hexColorRe = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`)
-
-	// assetURLRe excludes quotes, parens, whitespace, angle brackets and CSS punctuation, else a value escapes url(), <style> or an attribute.
-	assetURLRe = regexp.MustCompile(`^(?:https?://[^"'()\s\\<>;{}]+|/[^"'()\s\\<>;{}]*)$`)
 
 	// iconNameRe matches lucide icon slugs, e.g. "rocket", "user-check".
 	iconNameRe = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
@@ -1699,7 +1697,7 @@ func sanitizeHexColor(c string) string {
 // A leading "//" is protocol-relative and points off-site while reading as root-relative.
 func sanitizeAssetURL(u string) string {
 	u = strings.TrimSpace(u)
-	if !assetURLRe.MatchString(u) || strings.HasPrefix(u, "//") {
+	if u == "" || !httputil.IsValidAssetURL(u) {
 		return ""
 	}
 	return u
