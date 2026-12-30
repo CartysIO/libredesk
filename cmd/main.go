@@ -231,6 +231,11 @@ func main() {
 
 	validateConfig(ko)
 
+	if ko.Bool("kb-sync") {
+		runKBSync(ctx, db, fs)
+		os.Exit(0)
+	}
+
 	if ko.Bool("pylon-import") {
 		runPylonImport(ctx, db, fs, settings)
 		os.Exit(0)

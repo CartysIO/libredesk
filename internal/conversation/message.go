@@ -1827,6 +1827,9 @@ func (m *Manager) ProcessIncomingMessageHooks(message models.Message, isNewConve
 			if m.automation != nil {
 				m.automation.EvaluateNewConversationRules(conversation)
 			}
+			if conversation, err = m.GetConversation(0, conversationUUID, ""); err == nil {
+				m.maybeAssignLivechatAssistant(conversation)
+			}
 		}
 		return nil
 	}
