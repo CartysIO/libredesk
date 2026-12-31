@@ -130,6 +130,8 @@ time_trigger_lookback_days = 90
 [ai]
 # users.id of the AI assistant for new live chat conversations (0 = use the only enabled ai_assistant).
 livechat_assistant_user_id = 0
+# AI citation links for help center "clyr" use Starlight URLs on this site (empty = Libredesk /hc URLs).
+clyr_knowledge_public_url = "https://knowledge.clyr.io"
 
 [ai_agent]
 # Number of workers running autonomous AI assistant responses

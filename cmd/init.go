@@ -366,6 +366,7 @@ func initConversations(
 		SubjectRefFormat:         ko.String("conversation.subject_ref_format"),
 		AssignOnFirstReply:       ko.Bool("app.assign_on_first_reply"),
 		LivechatAssistantUserID:  ko.Int("ai.livechat_assistant_user_id"),
+		ClyrKnowledgePublicURL:   ko.String("ai.clyr_knowledge_public_url"),
 	})
 	if err != nil {
 		log.Fatalf("error initializing conversation manager: %v", err)

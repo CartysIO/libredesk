@@ -6,7 +6,7 @@ Native **AI Assistants** answer on every **live chat** inbox when a customer sta
 
 1. **AI → Providers:** completion via **xAI (Grok)** (`https://api.x.ai/v1`); embedding via **OpenAI** `text-embedding-3-small` (1536). Test both.
 2. **AI → Assistants:** enable assistant, **Include article references**, instructions/guardrails, **fallback team** for handoff, max turns ~3–5.
-3. Optional: **Help center** custom domain `https://knowledge.clyr.io` (DNS/Railway must forward `Host` to Libredesk).
+3. **Doppler:** `LIBREDESK_AI__CLYR_KNOWLEDGE_PUBLIC_URL=https://knowledge.clyr.io` so AI citation links use Starlight paths (`/{section}/{slug}/`). The live site stays on the **clyr-knowledge** Railway service; do not point Libredesk help-center custom domain at the same host.
 4. **Live chat** widget: `userJWT` for signed-in Clyr users.
 
 ## Config (Doppler / `config.toml`)
@@ -16,6 +16,8 @@ Native **AI Assistants** answer on every **live chat** inbox when a customer sta
 # Prefer the assistant users.id in production (Doppler LIBREDESK_AI__LIVECHAT_ASSISTANT_USER_ID).
 # 0 only works when exactly one enabled ai_assistant exists.
 livechat_assistant_user_id = 0
+# Citation links for help center slug "clyr" → https://knowledge.clyr.io/{collection}/{article-slug}/
+clyr_knowledge_public_url = "https://knowledge.clyr.io"
 ```
 
 Ensure no **new conversation** automation on live chat assigns a human before the auto-assign hook runs (automation runs first).
@@ -43,5 +45,5 @@ On merge to `main`, run `libredesk --kb-sync` against staging, smoke the live ch
 ## Smoke checklist
 
 - New live chat message gets an AI reply on the first turn.
-- Answer cites `https://knowledge.clyr.io/...` when content exists.
+- Answer cites `https://knowledge.clyr.io/{section}/{slug}/` when content exists (after `kb-sync` + `clyr_knowledge_public_url`).
 - Unknown question → handoff note + fallback team.

@@ -33,7 +33,7 @@ func (m *Manager) GetArticleReferences(ids []int) ([]hcmodels.ArticleReference, 
 	}
 	resolved := make([]hcmodels.ArticleReference, 0, len(references))
 	for _, reference := range references {
-		reference.URL = reference.PublicURL(rootURL)
+		reference.URL = reference.CitationURL(rootURL, m.clyrKnowledgePublicURL)
 		if reference.URL != "" {
 			resolved = append(resolved, reference)
 		}

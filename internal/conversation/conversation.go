@@ -129,6 +129,7 @@ type Manager struct {
 	subjectRefFormat           string
 	assignOnFirstReplyEnabled  bool
 	livechatAssistantUserID    int
+	clyrKnowledgePublicURL     string
 	aiAgent                    AIAgentEngine
 	aiClassifier               AIClassifier
 	organizationStore          organizationStore
@@ -283,6 +284,8 @@ type Opts struct {
 	AssignOnFirstReply bool
 	// LivechatAssistantUserID is the users.id of the AI assistant for new live chat conversations (0 = sole enabled assistant).
 	LivechatAssistantUserID int
+	// ClyrKnowledgePublicURL, when set, makes AI citations on the Clyr help center link to knowledge.clyr.io Starlight paths.
+	ClyrKnowledgePublicURL string
 }
 
 // New initializes a new conversation Manager.
@@ -354,6 +357,7 @@ func New(
 		subjectRefFormat:           subjectRefFormat,
 		assignOnFirstReplyEnabled:  opts.AssignOnFirstReply,
 		livechatAssistantUserID:    opts.LivechatAssistantUserID,
+		clyrKnowledgePublicURL:     strings.TrimRight(strings.TrimSpace(opts.ClyrKnowledgePublicURL), "/"),
 	}
 
 	return c, nil
