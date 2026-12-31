@@ -86,7 +86,40 @@ func (s *Syncer) Run(ctx context.Context) (Report, error) {
 		return s.importDocFile(hcID, path, doc, collections, &rep)
 	})
 	rep.Skipped += skipped
-	return rep, err
+	if err != nil {
+		return rep, err
+	}
+	if err := s.deprecateLegacyTutorialArticles(hcID); err != nil {
+		return rep, err
+	}
+	return rep, nil
+}
+
+// deprecateLegacyTutorialArticles unpublishes Pylon-era tutorial articles so RAG prefers kb-sync content.
+func (s *Syncer) deprecateLegacyTutorialArticles(helpCenterID int) error {
+	var ids []int
+	err := s.db.Select(&ids, `
+		UPDATE help_articles a
+		SET status = $3, ai_enabled = false, updated_at = NOW()
+		FROM article_collections c
+		WHERE a.collection_id = c.id
+			AND c.help_center_id = $1
+			AND c.slug = $2
+			AND a.locale = $4
+			AND c.locale = $4
+			AND (a.status = $5 OR a.ai_enabled = true)
+		RETURNING a.id
+	`, helpCenterID, "tutorials", hcmodels.ArticleStatusDraft, s.opts.Locale, hcmodels.ArticleStatusPublished)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		s.hc.ReindexArticleSearch(id)
+	}
+	if len(ids) > 0 {
+		s.lo.Info("deprecated legacy tutorial help articles", "count", len(ids))
+	}
+	return nil
 }
 
 func (s *Syncer) runDry() (Report, error) {

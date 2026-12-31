@@ -29,6 +29,15 @@ func TestArticleReferenceCitationURL(t *testing.T) {
 	if got != want {
 		t.Fatalf("CitationURL(clyr) = %q, want %q", got, want)
 	}
+	legacy := ArticleReference{
+		HelpCenterSlug: ClyrHelpCenterSlug,
+		CollectionSlug: "tutorials",
+		Slug:           "card-expense-management-tutorial",
+		Locale:         "en",
+	}
+	if got := legacy.CitationURL("https://desk.example.com", "https://knowledge.clyr.io"); got != want {
+		t.Fatalf("legacy Pylon slug citation = %q, want %q", got, want)
+	}
 	other := ArticleReference{HelpCenterSlug: "support", CollectionSlug: "guides", Slug: "start", Locale: "en"}
 	if got := other.CitationURL("https://desk.example.com/", ""); got != "https://desk.example.com/hc/support/en/articles/start" {
 		t.Fatalf("CitationURL(other HC) = %q", got)

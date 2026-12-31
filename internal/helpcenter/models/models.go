@@ -259,6 +259,9 @@ func StarlightArticleURL(site, collectionSlug, articleSlug string) string {
 // CitationURL returns the link shown in AI chat citations and emails.
 func (r ArticleReference) CitationURL(rootURL, clyrKnowledgeSite string) string {
 	if clyrKnowledgeSite != "" && r.HelpCenterSlug == ClyrHelpCenterSlug {
+		if legacy := clyrLegacyStarlightURL(clyrKnowledgeSite, r.Slug); legacy != "" {
+			return legacy
+		}
 		if starlight := StarlightArticleURL(clyrKnowledgeSite, r.CollectionSlug, r.Slug); starlight != "" {
 			return starlight
 		}
