@@ -59,24 +59,24 @@ func TestV2_9_0_RC10_CLYR9LivechatLauncherLogo(t *testing.T) {
 		t.Fatalf("custom launcher logo = %q", custom)
 	}
 
-	var oldLauncherID int
+	var interimSVGID int
 	if err := db.QueryRow(
-		`INSERT INTO inboxes (channel, name, config) VALUES ('livechat', 'old-launcher', $1::jsonb) RETURNING id`,
-		`{"branding":{"light":{"launcher":{"logo_url":"/static/public/launcher-logo.png"}},"dark":{"launcher":{"logo_url":"/static/public/launcher-logo.png"}}}}`,
-	).Scan(&oldLauncherID); err != nil {
+		`INSERT INTO inboxes (channel, name, config) VALUES ('livechat', 'interim-svg', $1::jsonb) RETURNING id`,
+		`{"branding":{"light":{"launcher":{"logo_url":"/static/public/clyr-launcher-support.svg"}},"dark":{"launcher":{"logo_url":"/static/public/clyr-launcher-support.svg"}}}}`,
+	).Scan(&interimSVGID); err != nil {
 		t.Fatal(err)
 	}
 	if err := V2_9_0_RC10_CLYR9(db, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	var oldLight string
+	var interimLight string
 	if err := db.QueryRow(
 		`SELECT config #>> '{branding,light,launcher,logo_url}' FROM inboxes WHERE id = $1`,
-		oldLauncherID,
-	).Scan(&oldLight); err != nil {
+		interimSVGID,
+	).Scan(&interimLight); err != nil {
 		t.Fatal(err)
 	}
-	if oldLight != expect {
-		t.Fatalf("old launcher png inbox logo = %q want %q", oldLight, expect)
+	if interimLight != expect {
+		t.Fatalf("interim svg inbox launcher logo = %q want %q", interimLight, expect)
 	}
 }

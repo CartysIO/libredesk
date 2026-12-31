@@ -6,7 +6,7 @@ import "encoding/json"
 const DefaultBrandingLogoURL = "/static/public/clyr-inbox-logo.png"
 
 // DefaultLauncherLogoURL is the floating chat launcher on embed host pages; keep livechatDefaults.js in sync.
-const DefaultLauncherLogoURL = "/static/public/clyr-launcher-support.svg"
+const DefaultLauncherLogoURL = "/static/public/launcher-logo.png"
 
 // ApplyDefaultBrandingLogos fills empty header and launcher logo URLs (new inbox defaults).
 func ApplyDefaultBrandingLogos(cfg *Config) {

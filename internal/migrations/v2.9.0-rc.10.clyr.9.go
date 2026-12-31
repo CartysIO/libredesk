@@ -11,8 +11,8 @@ import (
 )
 
 var clyrLegacyLauncherLogoURLs = map[string]struct{}{
-	livechat.DefaultBrandingLogoURL:    {},
-	"/static/public/launcher-logo.png": {},
+	livechat.DefaultBrandingLogoURL:            {},
+	"/static/public/clyr-launcher-support.svg": {},
 }
 
 func replaceLegacyLauncherLogos(cfg *livechat.Config, launcher string) bool {
@@ -28,7 +28,7 @@ func replaceLegacyLauncherLogos(cfg *livechat.Config, launcher string) bool {
 }
 
 // V2_9_0_RC10_CLYR9 points livechat launcher logos at the support chat icon.
-// Idempotent: replaces the Clyr inbox mark or legacy launcher-logo.png on launcher slots only.
+// Idempotent: replaces the Clyr inbox mark (or interim support SVG) on launcher slots only.
 func V2_9_0_RC10_CLYR9(db *sqlx.DB, fs stuffbin.FileSystem, ko *koanf.Koanf) error {
 	var rows []struct {
 		ID     int             `db:"id"`

@@ -113,11 +113,11 @@ describe('launcher logo URL', () => {
     widget.widgetSettings = {
       theme: 'light',
       branding: {
-        light: { launcher: { logo_url: '/static/public/clyr-launcher-support.svg', color: '#000' } }
+        light: { launcher: { logo_url: '/static/public/launcher-logo.png', color: '#000' } }
       }
     }
     expect(widget.launcherLogoSrc()).toBe(
-      `${window.location.origin}/static/public/clyr-launcher-support.svg`
+      `${window.location.origin}/static/public/launcher-logo.png`
     )
   })
 
