@@ -58,4 +58,25 @@ func TestV2_9_0_RC10_CLYR9LivechatLauncherLogo(t *testing.T) {
 	if custom != "https://example.com/custom.png" {
 		t.Fatalf("custom launcher logo = %q", custom)
 	}
+
+	var oldLauncherID int
+	if err := db.QueryRow(
+		`INSERT INTO inboxes (channel, name, config) VALUES ('livechat', 'old-launcher', $1::jsonb) RETURNING id`,
+		`{"branding":{"light":{"launcher":{"logo_url":"/static/public/launcher-logo.png"}},"dark":{"launcher":{"logo_url":"/static/public/launcher-logo.png"}}}}`,
+	).Scan(&oldLauncherID); err != nil {
+		t.Fatal(err)
+	}
+	if err := V2_9_0_RC10_CLYR9(db, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	var oldLight string
+	if err := db.QueryRow(
+		`SELECT config #>> '{branding,light,launcher,logo_url}' FROM inboxes WHERE id = $1`,
+		oldLauncherID,
+	).Scan(&oldLight); err != nil {
+		t.Fatal(err)
+	}
+	if oldLight != expect {
+		t.Fatalf("old launcher png inbox logo = %q want %q", oldLight, expect)
+	}
 }

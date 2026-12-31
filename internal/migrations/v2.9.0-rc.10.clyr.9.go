@@ -10,8 +10,25 @@ import (
 	"github.com/knadh/stuffbin"
 )
 
-// V2_9_0_RC10_CLYR9 switches livechat launcher logos from the inbox mark to the support chat icon.
-// Idempotent: only replaces the legacy inbox logo on launcher slots.
+var clyrLegacyLauncherLogoURLs = map[string]struct{}{
+	livechat.DefaultBrandingLogoURL:    {},
+	"/static/public/launcher-logo.png": {},
+}
+
+func replaceLegacyLauncherLogos(cfg *livechat.Config, launcher string) bool {
+	changed := false
+	for _, branding := range []*livechat.Branding{&cfg.Branding.Light, &cfg.Branding.Dark} {
+		if _, legacy := clyrLegacyLauncherLogoURLs[branding.Launcher.LogoURL]; !legacy {
+			continue
+		}
+		branding.Launcher.LogoURL = launcher
+		changed = true
+	}
+	return changed
+}
+
+// V2_9_0_RC10_CLYR9 points livechat launcher logos at the support chat icon.
+// Idempotent: replaces the Clyr inbox mark or legacy launcher-logo.png on launcher slots only.
 func V2_9_0_RC10_CLYR9(db *sqlx.DB, fs stuffbin.FileSystem, ko *koanf.Koanf) error {
 	var rows []struct {
 		ID     int             `db:"id"`
@@ -21,23 +38,13 @@ func V2_9_0_RC10_CLYR9(db *sqlx.DB, fs stuffbin.FileSystem, ko *koanf.Koanf) err
 		return err
 	}
 
-	legacy := livechat.DefaultBrandingLogoURL
 	launcher := livechat.DefaultLauncherLogoURL
 	for _, row := range rows {
 		var cfg livechat.Config
 		if err := json.Unmarshal(row.Config, &cfg); err != nil {
 			return fmt.Errorf("inbox %d: %w", row.ID, err)
 		}
-		changed := false
-		if cfg.Branding.Light.Launcher.LogoURL == legacy {
-			cfg.Branding.Light.Launcher.LogoURL = launcher
-			changed = true
-		}
-		if cfg.Branding.Dark.Launcher.LogoURL == legacy {
-			cfg.Branding.Dark.Launcher.LogoURL = launcher
-			changed = true
-		}
-		if !changed {
+		if !replaceLegacyLauncherLogos(&cfg, launcher) {
 			continue
 		}
 		out, err := json.Marshal(cfg)

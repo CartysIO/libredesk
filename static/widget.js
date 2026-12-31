@@ -9,7 +9,8 @@
         return;
     }
     window.__libredeskWidgetLoaded = true;
-    const DEFAULT_LAUNCHER_LOGO_PATH = '/static/public/launcher-logo.png';
+    // Keep in sync with livechat.DefaultLauncherLogoURL and livechatDefaults.js DEFAULT_LAUNCHER_LOGO.
+    const DEFAULT_LAUNCHER_LOGO_PATH = '/static/public/clyr-launcher-support.svg';
 
     function resolveAssetUrl (baseURL, url) {
         if (!url) {
