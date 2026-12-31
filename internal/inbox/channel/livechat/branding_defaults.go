@@ -5,6 +5,9 @@ import "encoding/json"
 // DefaultBrandingLogoURL is the Clyr mark; keep frontend livechatDefaults.js in sync.
 const DefaultBrandingLogoURL = "/static/public/clyr-inbox-logo.png"
 
+// DefaultLauncherLogoURL is the floating chat launcher on embed host pages; keep livechatDefaults.js in sync.
+const DefaultLauncherLogoURL = "/static/public/launcher-logo.png"
+
 // ApplyDefaultBrandingLogos fills empty header and launcher logo URLs (new inbox defaults).
 func ApplyDefaultBrandingLogos(cfg *Config) {
 	for _, branding := range []*Branding{&cfg.Branding.Light, &cfg.Branding.Dark} {
@@ -12,7 +15,7 @@ func ApplyDefaultBrandingLogos(cfg *Config) {
 			branding.LogoURL = DefaultBrandingLogoURL
 		}
 		if branding.Launcher.LogoURL == "" {
-			branding.Launcher.LogoURL = DefaultBrandingLogoURL
+			branding.Launcher.LogoURL = DefaultLauncherLogoURL
 		}
 	}
 }

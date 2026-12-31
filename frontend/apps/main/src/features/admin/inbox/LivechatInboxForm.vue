@@ -1503,7 +1503,7 @@ import { EMITTER_EVENTS } from '@/constants/emitterEvents'
 import CopyButton from '@/components/button/CopyButton.vue'
 import CodeEditor from '@/components/editor/CodeEditor.vue'
 import { contrastRatio } from '@shared-ui/utils/color'
-import { DEFAULT_BRANDING_LOGO } from './livechatDefaults.js'
+import { DEFAULT_BRANDING_LOGO, DEFAULT_LAUNCHER_LOGO } from './livechatDefaults.js'
 
 // Warn only when a color is nearly indistinguishable from what it sits on; merely-low
 // (but perceptible) contrast is left to the user's judgment, so this sits below WCAG's 3.
@@ -1718,7 +1718,7 @@ function defaultBranding(theme) {
   return {
     colors: { primary: '#2563eb' },
     logo_url: DEFAULT_BRANDING_LOGO,
-    launcher: { logo_url: DEFAULT_BRANDING_LOGO, color: '#000000' },
+    launcher: { logo_url: DEFAULT_LAUNCHER_LOGO, color: '#000000' },
     home_screen: {
       header_text_color: isDark ? 'white' : 'black',
       background: {

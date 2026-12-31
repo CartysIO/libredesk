@@ -67,6 +67,7 @@ var migList = []migFunc{
 	{"v2.9.0-rc.10.clyr.6", migrations.V2_9_0_RC10_CLYR6},
 	{"v2.9.0-rc.10.clyr.7", migrations.V2_9_0_RC10_CLYR7},
 	{"v2.9.0-rc.10.clyr.8", migrations.V2_9_0_RC10_CLYR8},
+	{"v2.9.0-rc.10.clyr.9", migrations.V2_9_0_RC10_CLYR9},
 }
 
 // upgrade upgrades the database to the current version by running SQL migration files
