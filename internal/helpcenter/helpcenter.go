@@ -1316,6 +1316,11 @@ func (m *Manager) reindexArticle(id int) {
 	}
 }
 
+// ReindexArticleSearch refreshes AI embeddings for one help article (exported for kb-sync maintenance).
+func (m *Manager) ReindexArticleSearch(id int) {
+	m.reindexArticle(id)
+}
+
 // lockedCollectionGetter returns a getter that reads collections through tx with FOR UPDATE.
 func (m *Manager) lockedCollectionGetter(tx *sqlx.Tx) collectionGetter {
 	return func(id int) (models.Collection, error) {
