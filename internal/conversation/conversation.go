@@ -357,7 +357,7 @@ func New(
 		subjectRefFormat:           subjectRefFormat,
 		assignOnFirstReplyEnabled:  opts.AssignOnFirstReply,
 		livechatAssistantUserID:    opts.LivechatAssistantUserID,
-		clyrKnowledgePublicURL:     strings.TrimRight(strings.TrimSpace(opts.ClyrKnowledgePublicURL), "/"),
+		clyrKnowledgePublicURL:     opts.ClyrKnowledgePublicURL,
 	}
 
 	return c, nil

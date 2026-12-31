@@ -30,6 +30,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/csat"
 	customAttribute "github.com/abhinavxd/libredesk/internal/custom_attribute"
 	"github.com/abhinavxd/libredesk/internal/helpcenter"
+	hcmodels "github.com/abhinavxd/libredesk/internal/helpcenter/models"
 	"github.com/abhinavxd/libredesk/internal/importer"
 	"github.com/abhinavxd/libredesk/internal/inbox"
 	"github.com/abhinavxd/libredesk/internal/inbox/channel/email"
@@ -171,10 +172,10 @@ func initFlags() {
 	// Clyr fork: sync knowledge.clyr.io Starlight repo into Help Center (cmd/kb_sync.go).
 	f.Bool("kb-sync", false, "sync Clyr KB markdown from --kb-source into Help Center and exit")
 	f.String("kb-source", "", "with --kb-sync: path to clyr-knowledge checkout")
-	f.String("kb-help-center-slug", "clyr", "with --kb-sync: help center slug")
+	f.String("kb-help-center-slug", hcmodels.ClyrHelpCenterSlug, "with --kb-sync: help center slug")
 	f.String("kb-locale", "en", "with --kb-sync: article locale")
-	f.String("kb-public-url", "https://knowledge.clyr.io", "with --kb-sync: public site URL for link rewriting")
-	f.String("kb-custom-domain", "https://knowledge.clyr.io", "with --kb-sync: help center custom domain when creating")
+	f.String("kb-public-url", "https://knowledge.clyr.io", "with --kb-sync: public site URL for link rewriting in article bodies")
+	f.String("kb-custom-domain", "", "with --kb-sync: optional Libredesk help-center custom domain when creating (leave empty; knowledge.clyr.io is the Astro site)")
 	f.Int("kb-author-id", 0, "with --kb-sync: agent users.id for article author (default: first @clyr.io agent)")
 
 	// Clyr fork: incremental sync for conversations created from Pylon (cmd/pylon_sync.go).

@@ -6,7 +6,7 @@ Native **AI Assistants** answer on every **live chat** inbox when a customer sta
 
 1. **AI → Providers:** completion via **xAI (Grok)** (`https://api.x.ai/v1`); embedding via **OpenAI** `text-embedding-3-small` (1536). Test both.
 2. **AI → Assistants:** enable assistant, **Include article references**, instructions/guardrails, **fallback team** for handoff, max turns ~3–5.
-3. **Doppler:** `LIBREDESK_AI__CLYR_KNOWLEDGE_PUBLIC_URL=https://knowledge.clyr.io` so AI citation links use Starlight paths (`/{section}/{slug}/`). The live site stays on the **clyr-knowledge** Railway service; do not point Libredesk help-center custom domain at the same host.
+3. **Doppler:** `LIBREDESK_AI__CLYR_KNOWLEDGE_PUBLIC_URL=https://knowledge.clyr.io` so AI citation links use Starlight paths (`/{collection}/{article-slug}/`). The live site stays on the **clyr-knowledge** Railway service; leave Help Center **custom domain** empty and do not pass `--kb-custom-domain` on sync.
 4. **Live chat** widget: `userJWT` for signed-in Clyr users.
 
 ## Config (Doppler / `config.toml`)
@@ -32,7 +32,7 @@ libredesk --kb-sync --kb-source=/tmp/clyr-knowledge
 libredesk --kb-sync --kb-source=/tmp/clyr-knowledge --dry-run  # plan only
 ```
 
-Flags: `--kb-help-center-slug` (default `clyr`), `--kb-locale` (`en`), `--kb-author-id` (default first `@clyr.io` agent).
+Flags: `--kb-help-center-slug` (default `clyr`), `--kb-locale` (`en`), `--kb-public-url` (link rewriting in bodies only), `--kb-author-id` (default first `@clyr.io` agent). Do not set `--kb-custom-domain` unless Libredesk serves a separate public hostname.
 
 ## CI (clyr-knowledge)
 
@@ -45,5 +45,5 @@ On merge to `main`, run `libredesk --kb-sync` against staging, smoke the live ch
 ## Smoke checklist
 
 - New live chat message gets an AI reply on the first turn.
-- Answer cites `https://knowledge.clyr.io/{section}/{slug}/` when content exists (after `kb-sync` + `clyr_knowledge_public_url`).
+- Answer cites `https://knowledge.clyr.io/{collection}/{article-slug}/` when content exists (after `kb-sync` + `clyr_knowledge_public_url`).
 - Unknown question → handoff note + fallback team.

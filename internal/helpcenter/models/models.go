@@ -241,7 +241,7 @@ func StarlightArticleURL(site, collectionSlug, articleSlug string) string {
 	site = strings.TrimRight(strings.TrimSpace(site), "/")
 	collectionSlug = strings.TrimSpace(collectionSlug)
 	articleSlug = strings.TrimSpace(articleSlug)
-	if site == "" || collectionSlug == "" || articleSlug == "" {
+	if site == "" || articleSlug == "" || collectionSlug == "" {
 		return ""
 	}
 	u, err := url.Parse(site)
@@ -249,7 +249,11 @@ func StarlightArticleURL(site, collectionSlug, articleSlug string) string {
 		return ""
 	}
 	origin := u.Scheme + "://" + u.Host
-	return origin + "/" + url.PathEscape(collectionSlug) + "/" + url.PathEscape(articleSlug) + "/"
+	segment := url.PathEscape(articleSlug) + "/"
+	if collectionSlug != "" && collectionSlug != "general" {
+		segment = url.PathEscape(collectionSlug) + "/" + segment
+	}
+	return origin + "/" + segment
 }
 
 // CitationURL returns the link shown in AI chat citations and emails.
@@ -258,6 +262,9 @@ func (r ArticleReference) CitationURL(rootURL, clyrKnowledgeSite string) string 
 		if starlight := StarlightArticleURL(clyrKnowledgeSite, r.CollectionSlug, r.Slug); starlight != "" {
 			return starlight
 		}
+		ref := r
+		ref.CustomDomain = ""
+		return ref.PublicURL(rootURL)
 	}
 	return r.PublicURL(rootURL)
 }

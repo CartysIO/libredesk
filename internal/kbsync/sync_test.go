@@ -68,6 +68,13 @@ func TestSyncerRunImportsHelpCenter(t *testing.T) {
 	if rep.CreatedCollections != 1 || rep.CreatedArticles != 1 || rep.Skipped != 1 {
 		t.Fatalf("first run report: %+v", rep)
 	}
+	var customDomain string
+	if err := db.Get(&customDomain, `SELECT custom_domain FROM help_centers WHERE slug = $1`, "kbsync-test"); err != nil {
+		t.Fatal(err)
+	}
+	if customDomain != "" {
+		t.Fatalf("kb-sync must not set help center custom_domain by default, got %q", customDomain)
+	}
 
 	var title string
 	var aiEnabled bool

@@ -8,8 +8,12 @@ func TestStarlightArticleURL(t *testing.T) {
 	if got != want {
 		t.Fatalf("StarlightArticleURL = %q, want %q", got, want)
 	}
-	if StarlightArticleURL("", "a", "b") != "" || StarlightArticleURL("https://knowledge.clyr.io", "", "b") != "" {
-		t.Fatal("StarlightArticleURL should reject empty inputs")
+	got = StarlightArticleURL("https://knowledge.clyr.io/", "general", "privacy")
+	if got != "https://knowledge.clyr.io/privacy/" {
+		t.Fatalf("general collection URL = %q", got)
+	}
+	if StarlightArticleURL("", "a", "b") != "" || StarlightArticleURL("https://knowledge.clyr.io", "integrations", "") != "" {
+		t.Fatal("StarlightArticleURL should reject empty site or article slug")
 	}
 }
 
@@ -28,5 +32,13 @@ func TestArticleReferenceCitationURL(t *testing.T) {
 	other := ArticleReference{HelpCenterSlug: "support", CollectionSlug: "guides", Slug: "start", Locale: "en"}
 	if got := other.CitationURL("https://desk.example.com/", ""); got != "https://desk.example.com/hc/support/en/articles/start" {
 		t.Fatalf("CitationURL(other HC) = %q", got)
+	}
+	ref.CustomDomain = "https://knowledge.clyr.io"
+	if got := ref.CitationURL("https://desk.example.com", "https://knowledge.clyr.io"); got != want {
+		t.Fatalf("clyr citation should ignore HC custom domain: %q", got)
+	}
+	missing := ArticleReference{HelpCenterSlug: ClyrHelpCenterSlug, CollectionSlug: "", Slug: "orphan", Locale: "en", CustomDomain: "https://knowledge.clyr.io"}
+	if got := missing.CitationURL("https://desk.example.com", "https://knowledge.clyr.io"); got != "https://desk.example.com/hc/clyr/en/articles/orphan" {
+		t.Fatalf("fallback should use Libredesk /hc URL, not custom domain host: %q", got)
 	}
 }
