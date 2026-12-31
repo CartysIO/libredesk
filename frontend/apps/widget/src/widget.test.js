@@ -108,6 +108,30 @@ describe('campaign navigation', () => {
   })
 })
 
+describe('launcher logo URL', () => {
+  test('resolves root-relative launcher logos against baseURL', () => {
+    widget.widgetSettings = {
+      theme: 'light',
+      branding: {
+        light: { launcher: { logo_url: '/static/public/launcher-logo.png', color: '#000' } }
+      }
+    }
+    expect(widget.launcherLogoSrc()).toBe(
+      `${window.location.origin}/static/public/launcher-logo.png`
+    )
+  })
+
+  test('leaves absolute launcher logo URLs unchanged', () => {
+    widget.widgetSettings = {
+      theme: 'light',
+      branding: {
+        light: { launcher: { logo_url: 'https://cdn.example.com/help.png', color: '#000' } }
+      }
+    }
+    expect(widget.launcherLogoSrc()).toBe('https://cdn.example.com/help.png')
+  })
+})
+
 describe('page context for a new chat', () => {
   const request = (requestId) => {
     const contentWindow = {}

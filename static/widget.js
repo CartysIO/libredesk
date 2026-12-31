@@ -9,7 +9,21 @@
         return;
     }
     window.__libredeskWidgetLoaded = true;
+    // Keep in sync with livechat.DefaultLauncherLogoURL and livechatDefaults.js DEFAULT_LAUNCHER_LOGO.
     const DEFAULT_LAUNCHER_LOGO_PATH = '/static/public/launcher-logo.png';
+
+    function resolveAssetUrl (baseURL, url) {
+        if (!url) {
+            return '';
+        }
+        if (/^https?:\/\//i.test(url) || url.startsWith('//')) {
+            return url;
+        }
+        if (url.startsWith('/')) {
+            return baseURL + url;
+        }
+        return url;
+    }
 
     class Libredesk {
         constructor(config = {}) {
@@ -265,7 +279,7 @@
 
             this.defaultIcon = document.createElement('img');
             this.defaultIcon.alt = '';
-            this.defaultIcon.src = branding.launcher?.logo_url || (this.config.baseURL + DEFAULT_LAUNCHER_LOGO_PATH);
+            this.defaultIcon.src = this.launcherLogoSrc();
             this.defaultIcon.style.transition = iconTransition;
             this.styleLauncherIcon();
             this.iconContainer.appendChild(this.defaultIcon);
@@ -393,6 +407,12 @@
             return this.widgetSettings.branding?.[isDark ? 'dark' : 'light'] || {};
         }
 
+        launcherLogoSrc () {
+            const branding = this.branding();
+            const url = branding.launcher?.logo_url || DEFAULT_LAUNCHER_LOGO_PATH;
+            return resolveAssetUrl(this.config.baseURL, url);
+        }
+
         launcherColor () {
             const branding = this.branding();
             return branding.launcher?.color || branding.colors?.primary || '#000000';
@@ -402,7 +422,7 @@
             if (!this.toggleButton) return;
             const branding = this.branding();
             this.toggleButton.style.backgroundColor = this.launcherColor();
-            this.defaultIcon.src = branding.launcher?.logo_url || (this.config.baseURL + DEFAULT_LAUNCHER_LOGO_PATH);
+            this.defaultIcon.src = this.launcherLogoSrc();
             this.styleLauncherIcon();
             const path = this.arrowIcon.querySelector('path');
             if (path) path.setAttribute('stroke', this.contrastColor(this.launcherColor()));

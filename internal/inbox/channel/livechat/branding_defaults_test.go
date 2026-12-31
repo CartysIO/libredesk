@@ -19,13 +19,13 @@ func TestApplyDefaultBrandingLogosFillsEmptyOnly(t *testing.T) {
 	if cfg.Branding.Light.LogoURL != DefaultBrandingLogoURL {
 		t.Fatalf("light logo = %q", cfg.Branding.Light.LogoURL)
 	}
-	if cfg.Branding.Light.Launcher.LogoURL != DefaultBrandingLogoURL {
+	if cfg.Branding.Light.Launcher.LogoURL != DefaultLauncherLogoURL {
 		t.Fatalf("light launcher logo = %q", cfg.Branding.Light.Launcher.LogoURL)
 	}
 	if cfg.Branding.Dark.LogoURL != "https://example.com/dark.png" {
 		t.Fatalf("dark logo = %q", cfg.Branding.Dark.LogoURL)
 	}
-	if cfg.Branding.Dark.Launcher.LogoURL != DefaultBrandingLogoURL {
+	if cfg.Branding.Dark.Launcher.LogoURL != DefaultLauncherLogoURL {
 		t.Fatalf("dark launcher logo = %q", cfg.Branding.Dark.Launcher.LogoURL)
 	}
 }
