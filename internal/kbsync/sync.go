@@ -54,7 +54,7 @@ func New(db *sqlx.DB, hc *helpcenter.Manager, lo *logf.Logger, opts Options) (*S
 		return nil, fmt.Errorf("source dir not found: %s", opts.SourceDir)
 	}
 	if opts.HelpCenterSlug == "" {
-		opts.HelpCenterSlug = "clyr"
+		opts.HelpCenterSlug = hcmodels.ClyrHelpCenterSlug
 	}
 	if opts.Locale == "" {
 		opts.Locale = "en"
@@ -64,9 +64,6 @@ func New(db *sqlx.DB, hc *helpcenter.Manager, lo *logf.Logger, opts Options) (*S
 	}
 	if opts.HelpCenterName == "" {
 		opts.HelpCenterName = "Clyr Knowledge Base"
-	}
-	if opts.CustomDomain == "" {
-		opts.CustomDomain = opts.PublicURL
 	}
 	return &Syncer{db: db, hc: hc, opts: opts, lo: lo}, nil
 }

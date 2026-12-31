@@ -21,12 +21,16 @@ const (
 	ColorSchemeDark   = "dark"
 )
 
+// ClyrHelpCenterSlug is the Help Center populated by kb-sync from clyr-knowledge.
+const ClyrHelpCenterSlug = "clyr"
+
 type ArticleReference struct {
 	ID             int    `db:"id" json:"id"`
 	Title          string `db:"title" json:"title"`
 	Slug           string `db:"slug" json:"-"`
 	Locale         string `db:"locale" json:"-"`
 	HelpCenterSlug string `db:"help_center_slug" json:"-"`
+	CollectionSlug string `db:"collection_slug" json:"-"`
 	CustomDomain   string `db:"custom_domain" json:"-"`
 	URL            string `db:"-" json:"url"`
 }
@@ -230,6 +234,39 @@ type Locale struct {
 type Insights struct {
 	TopSearches    []SearchTermStat `json:"top_searches"`
 	NoResultSearch []SearchTermStat `json:"no_result_searches"`
+}
+
+// StarlightArticleURL is the public page URL on knowledge.clyr.io (Astro Starlight paths).
+func StarlightArticleURL(site, collectionSlug, articleSlug string) string {
+	site = strings.TrimRight(strings.TrimSpace(site), "/")
+	collectionSlug = strings.TrimSpace(collectionSlug)
+	articleSlug = strings.TrimSpace(articleSlug)
+	if site == "" || articleSlug == "" || collectionSlug == "" {
+		return ""
+	}
+	u, err := url.Parse(site)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
+	}
+	origin := u.Scheme + "://" + u.Host
+	segment := url.PathEscape(articleSlug) + "/"
+	if collectionSlug != "" && collectionSlug != "general" {
+		segment = url.PathEscape(collectionSlug) + "/" + segment
+	}
+	return origin + "/" + segment
+}
+
+// CitationURL returns the link shown in AI chat citations and emails.
+func (r ArticleReference) CitationURL(rootURL, clyrKnowledgeSite string) string {
+	if clyrKnowledgeSite != "" && r.HelpCenterSlug == ClyrHelpCenterSlug {
+		if starlight := StarlightArticleURL(clyrKnowledgeSite, r.CollectionSlug, r.Slug); starlight != "" {
+			return starlight
+		}
+		ref := r
+		ref.CustomDomain = ""
+		return ref.PublicURL(rootURL)
+	}
+	return r.PublicURL(rootURL)
 }
 
 func (r ArticleReference) PublicURL(rootURL string) string {

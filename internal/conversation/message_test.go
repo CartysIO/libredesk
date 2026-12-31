@@ -722,6 +722,16 @@ func TestRenderArticleReferences(t *testing.T) {
 	if strings.Contains(message.Content, "https://desk.example.com") || !strings.Contains(message.Content, "https://new.example.com/hc/support/en/articles/refunds") {
 		t.Fatal("references did not follow the current root URL")
 	}
+	m.clyrKnowledgePublicURL = "https://knowledge.clyr.io"
+	m.articleReferenceStore = citationArticleStore{references: []hcmodels.ArticleReference{
+		{ID: 12, Title: "QuickBooks", HelpCenterSlug: hcmodels.ClyrHelpCenterSlug, CollectionSlug: "integrations", Locale: "en", Slug: "quickbooks-sync-overview"},
+	}}
+	message.Content = "<p>Answer.</p>"
+	message.Meta = json.RawMessage(`{"ai_assistant_id":1,"ai_article_ids":[12]}`)
+	m.RenderArticleReferences(&message)
+	if !strings.Contains(message.Content, "https://knowledge.clyr.io/integrations/quickbooks-sync-overview/") {
+		t.Fatalf("clyr citations should use Starlight URLs: %s", message.Content)
+	}
 	for _, store := range []citationArticleStore{{}, {err: errors.New("lookup failed")}} {
 		m.articleReferenceStore = store
 		message.Content = "<p>Answer.</p>"

@@ -541,7 +541,7 @@ WITH RECURSIVE article_ancestors AS (
     FROM article_collections c
     JOIN article_ancestors p ON c.id = p.parent_id AND c.help_center_id = p.help_center_id
 )
-SELECT a.id, a.title, a.slug, a.locale, hc.slug AS help_center_slug, hc.custom_domain
+SELECT a.id, a.title, a.slug, a.locale, hc.slug AS help_center_slug, c.slug AS collection_slug, hc.custom_domain
 FROM help_articles a
 JOIN article_collections c ON c.id = a.collection_id
 JOIN help_centers hc ON hc.id = c.help_center_id
